@@ -99,12 +99,72 @@
     });
   });
 
+  /* ---- The serpent itself: shared by the intro and the swim-through effects ---- */
+    function tri(c, x1, y1, x2, y2, x3, y3) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.closePath(); c.fill(); }
+    var CREAM = '#ddd7c0', CREAM2 = '#c8c2aa', BONE = '#f3efdf', TEAL = '#00c4c8', TEAL2 = '#0a8f93', INK = '#1d2a24';
+    function serpent(g, hx, t, amp, jaw) {
+      var c = g.ctx, mid = g.mid, ph = g.ph, u = g.u, N = 30;
+      var sp = 7.2 * u, R = 9.5 * u, i, x, y, r, f, k, pts = [];
+      for (i = 0; i < N; i++) {
+        f = i / (N - 1); x = hx - i * sp;
+        y = mid + ph * 0.04 + Math.sin(x * 0.045 / u - t * 9) * ph * amp * (0.2 + 0.8 * f);
+        pts.push([x, y, R * Math.pow(1 - f, 0.75) + 1.6 * u]);
+      }
+      x = pts[N - 1][0]; y = pts[N - 1][1]; // tail: teal flame fin
+      c.fillStyle = TEAL2; tri(c, x + 3 * u, y, x - 16 * u, y - 9 * u, x - 9 * u, y);
+      c.fillStyle = TEAL; tri(c, x + 3 * u, y, x - 18 * u, y + 2 * u, x - 9 * u, y + 7 * u);
+      for (i = N - 2; i >= 1; i--) { // teal dorsal mane running down the back
+        x = pts[i][0]; y = pts[i][1]; r = pts[i][2]; k = 1.5 + (i < 8 ? (8 - i) * 0.12 : 0);
+        c.fillStyle = i % 2 ? TEAL : TEAL2;
+        tri(c, x + r * 0.5, y - r * 0.75, x - r * 1.5, y - r * (k + 0.35 + 0.2 * Math.sin(t * 12 + i)), x - r * 0.75, y - r * 0.7);
+      }
+      for (i = N - 1; i >= 0; i--) { // scaled body, tail first
+        x = pts[i][0]; y = pts[i][1]; r = pts[i][2];
+        c.fillStyle = i % 2 ? CREAM2 : CREAM; c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill();
+        c.fillStyle = BONE; c.beginPath(); c.ellipse(x, y + r * 0.5, r * 0.75, r * 0.45, 0, 0, 6.3); c.fill(); // belly plates
+        c.strokeStyle = 'rgba(60,70,58,0.6)'; c.lineWidth = 0.9 * u; // scale edges
+        c.beginPath(); c.arc(x - r * 0.25, y - r * 0.1, r * 0.8, -1.15, 1.0); c.stroke();
+        if (r > 4 * u) { c.beginPath(); c.arc(x - r * 0.25, y - r * 0.55, r * 0.5, -0.9, 0.9); c.stroke(); }
+      }
+      // ---- dragon head ----
+      x = pts[0][0]; y = pts[0][1]; r = R * 1.45;
+      var wv = Math.sin(t * 10) * r * 0.18;
+      for (k = 0; k < 5; k++) { // mane streaming back from the skull
+        c.fillStyle = k % 2 ? TEAL2 : TEAL;
+        tri(c, x + r * (0.5 - k * 0.3), y - r * 0.6, x - r * (1.5 + k * 0.45), y - r * (1.75 - k * 0.42) + wv * (k + 1) * 0.5, x - r * (0.3 + k * 0.3), y + r * (-0.1 + k * 0.12));
+      }
+      c.strokeStyle = BONE; c.lineCap = 'round'; c.lineJoin = 'round'; // antlers
+      c.lineWidth = 2.4 * u; c.beginPath(); c.moveTo(x + r * 0.35, y - r * 0.75); c.quadraticCurveTo(x - r * 0.5, y - r * 2.0, x - r * 2.1, y - r * 2.1); c.stroke();
+      c.lineWidth = 1.8 * u; c.beginPath(); c.moveTo(x - r * 0.55, y - r * 1.72); c.lineTo(x - r * 0.75, y - r * 2.5); c.stroke();
+      c.beginPath(); c.moveTo(x + r * 0.75, y - r * 0.8); c.quadraticCurveTo(x + r * 0.5, y - r * 1.7, x - r * 0.6, y - r * 2.05); c.stroke();
+      c.save(); c.translate(x + r * 0.55, y + r * 0.22); c.rotate(jaw * 0.55); // lower jaw swings open
+      c.fillStyle = '#7a1420'; c.beginPath(); c.moveTo(0, -r * 0.3); c.lineTo(r * 1.9, -r * 0.05); c.lineTo(r * 0.2, r * 0.3); c.closePath(); c.fill();
+      c.fillStyle = CREAM2; c.beginPath(); c.moveTo(-r * 0.3, -r * 0.05); c.lineTo(r * 2.05, 0); c.quadraticCurveTo(r * 2.1, r * 0.4, r * 1.2, r * 0.5); c.lineTo(-r * 0.2, r * 0.6); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; tri(c, r * 1.75, 0, r * 1.9, -r * 0.42, r * 2.02, 0); tri(c, r * 1.2, 0, r * 1.3, -r * 0.3, r * 1.42, 0);
+      c.fillStyle = TEAL2; tri(c, r * 0.2, r * 0.5, r * 0.5, r * 1.25 + wv, r * 1.0, r * 0.5); // beard
+      c.restore();
+      if (jaw > 0.05) { c.fillStyle = '#7a1420'; c.beginPath(); c.moveTo(x + r * 0.5, y); c.lineTo(x + r * 2.5, y + r * 0.05); c.lineTo(x + r * 0.6, y + r * 0.45); c.closePath(); c.fill(); }
+      c.fillStyle = CREAM; // skull and long upper snout
+      c.beginPath(); c.ellipse(x + r * 0.45, y - r * 0.08, r * 1.15, r * 0.92, 0, 0, 6.3); c.fill();
+      c.beginPath(); c.moveTo(x + r * 0.7, y - r * 0.85); c.quadraticCurveTo(x + r * 1.9, y - r * 0.5, x + r * 2.45, y - r * 0.72);
+      c.quadraticCurveTo(x + r * 2.95, y - r * 0.55, x + r * 2.85, y + r * 0.02); c.lineTo(x + r * 0.7, y + r * 0.28); c.closePath(); c.fill();
+      c.fillStyle = '#fff'; tri(c, x + r * 2.35, y + r * 0.04, x + r * 2.5, y + r * 0.55, x + r * 2.68, y + r * 0.03); tri(c, x + r * 1.75, y + r * 0.1, x + r * 1.86, y + r * 0.45, x + r * 2.0, y + r * 0.08);
+      c.fillStyle = INK; c.beginPath(); c.arc(x + r * 2.55, y - r * 0.38, r * 0.1, 0, 6.3); c.fill(); // nostril
+      c.fillStyle = '#ffe27a'; c.beginPath(); c.ellipse(x + r * 1.0, y - r * 0.33, r * 0.36, r * 0.27, 0, 0, 6.3); c.fill(); // eye
+      c.fillStyle = INK; c.beginPath(); c.ellipse(x + r * 1.05, y - r * 0.33, r * 0.1, r * 0.25, 0, 0, 6.3); c.fill();
+      c.strokeStyle = TEAL2; c.lineWidth = 2.6 * u; c.beginPath(); c.moveTo(x + r * 0.45, y - r * 0.85); c.lineTo(x + r * 1.5, y - r * 0.52); c.stroke(); // brow
+      c.strokeStyle = BONE; c.lineWidth = 1.1 * u; // whiskers
+      c.beginPath(); c.moveTo(x + r * 2.6, y - r * 0.25); c.bezierCurveTo(x + r * 3.3, y - r * 1.4, x + r * 1.8, y - r * 1.9 + wv, x + r * 1.0, y - r * 1.55 - wv); c.stroke();
+      c.beginPath(); c.moveTo(x + r * 2.5, y - r * 0.1); c.bezierCurveTo(x + r * 3.0, y + r * 1.5, x + r * 1.6, y + r * 1.7 - wv, x + r * 0.6, y + r * 1.5 + wv); c.stroke();
+      return [x + r * 2.7, y + r * 0.22];
+    }
+
   /* ---- Intro: the water serpent swims down a blocked pipe and smashes the clog ---- */
   (function () {
     var band = doc.querySelector('.hm-pipe'), cv = band && band.querySelector('canvas');
     if (!cv || !cv.getContext) return;
     var ctx = cv.getContext('2d'), W = 0, H = 0, top, bot, ph, mid, cx, u;
-    var clog = [], roots = [], streaks = [], specks = [], t0 = null, raf = 0, onScreen = true, last = 0;
+    var G, clog = [], roots = [], streaks = [], specks = [], t0 = null, raf = 0, onScreen = true, last = 0;
     var JET = 1.6, HIT = 2.3, END = 4.15, N = 30;
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -113,7 +173,7 @@
       W = band.clientWidth; H = band.clientHeight;
       cv.width = Math.round(W * d); cv.height = Math.round(H * d);
       ctx.setTransform(d, 0, 0, d, 0, 0);
-      top = H * 0.16; bot = H * 0.84; ph = bot - top; mid = (top + bot) / 2; cx = W * (W < 700 ? 0.66 : 0.6); u = ph / 60;
+      top = H * 0.16; bot = H * 0.84; ph = bot - top; mid = (top + bot) / 2; G = { ctx: ctx, mid: mid, ph: ph, u: ph / 60 }; cx = W * (W < 700 ? 0.66 : 0.6); u = ph / 60;
       var cols = ['#5b4630', '#6f5a3c', '#4a3a28', '#7a6a55', '#3c3227', '#8a7a5a', '#565046'], i;
       clog = [];
       for (i = 0; i < 54; i++) clog.push({ x: cx + rnd(-ph * 0.42, ph * 0.42), y: rnd(top + 3, bot - 3), r: rnd(ph * 0.07, ph * 0.2), c: cols[i % cols.length], vx: rnd(160, 620), vy: rnd(-190, 190), sp: rnd(-6, 6) });
@@ -130,63 +190,6 @@
       if (t < JET) return stop - 16 * u * ease((t - 1.4) / (JET - 1.4));
       if (t < HIT) return back + Math.sin(t * 90) * 0.8 * u; // recoil shudder from the jet
       var q = t - HIT; return back + q * 240 * u + q * q * 560 * u;
-    }
-    function tri(x1, y1, x2, y2, x3, y3) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
-    var CREAM = '#ddd7c0', CREAM2 = '#c8c2aa', BONE = '#f3efdf', TEAL = '#00c4c8', TEAL2 = '#0a8f93', INK = '#1d2a24';
-    function serpent(hx, t, amp, jaw) {
-      var sp = 7.2 * u, R = 9.5 * u, i, x, y, r, f, k, pts = [];
-      for (i = 0; i < N; i++) {
-        f = i / (N - 1); x = hx - i * sp;
-        y = mid + ph * 0.04 + Math.sin(x * 0.045 / u - t * 9) * ph * amp * (0.2 + 0.8 * f);
-        pts.push([x, y, R * Math.pow(1 - f, 0.75) + 1.6 * u]);
-      }
-      x = pts[N - 1][0]; y = pts[N - 1][1]; // tail: teal flame fin
-      ctx.fillStyle = TEAL2; tri(x + 3 * u, y, x - 16 * u, y - 9 * u, x - 9 * u, y);
-      ctx.fillStyle = TEAL; tri(x + 3 * u, y, x - 18 * u, y + 2 * u, x - 9 * u, y + 7 * u);
-      for (i = N - 2; i >= 1; i--) { // teal dorsal mane running down the back
-        x = pts[i][0]; y = pts[i][1]; r = pts[i][2]; k = 1.5 + (i < 8 ? (8 - i) * 0.12 : 0);
-        ctx.fillStyle = i % 2 ? TEAL : TEAL2;
-        tri(x + r * 0.5, y - r * 0.75, x - r * 1.5, y - r * (k + 0.35 + 0.2 * Math.sin(t * 12 + i)), x - r * 0.75, y - r * 0.7);
-      }
-      for (i = N - 1; i >= 0; i--) { // scaled body, tail first
-        x = pts[i][0]; y = pts[i][1]; r = pts[i][2];
-        ctx.fillStyle = i % 2 ? CREAM2 : CREAM; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill();
-        ctx.fillStyle = BONE; ctx.beginPath(); ctx.ellipse(x, y + r * 0.5, r * 0.75, r * 0.45, 0, 0, 6.3); ctx.fill(); // belly plates
-        ctx.strokeStyle = 'rgba(60,70,58,0.6)'; ctx.lineWidth = 0.9 * u; // scale edges
-        ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.1, r * 0.8, -1.15, 1.0); ctx.stroke();
-        if (r > 4 * u) { ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.55, r * 0.5, -0.9, 0.9); ctx.stroke(); }
-      }
-      // ---- dragon head ----
-      x = pts[0][0]; y = pts[0][1]; r = R * 1.45;
-      var wv = Math.sin(t * 10) * r * 0.18;
-      for (k = 0; k < 5; k++) { // mane streaming back from the skull
-        ctx.fillStyle = k % 2 ? TEAL2 : TEAL;
-        tri(x + r * (0.5 - k * 0.3), y - r * 0.6, x - r * (1.5 + k * 0.45), y - r * (1.75 - k * 0.42) + wv * (k + 1) * 0.5, x - r * (0.3 + k * 0.3), y + r * (-0.1 + k * 0.12));
-      }
-      ctx.strokeStyle = BONE; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; // antlers
-      ctx.lineWidth = 2.4 * u; ctx.beginPath(); ctx.moveTo(x + r * 0.35, y - r * 0.75); ctx.quadraticCurveTo(x - r * 0.5, y - r * 2.0, x - r * 2.1, y - r * 2.1); ctx.stroke();
-      ctx.lineWidth = 1.8 * u; ctx.beginPath(); ctx.moveTo(x - r * 0.55, y - r * 1.72); ctx.lineTo(x - r * 0.75, y - r * 2.5); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x + r * 0.75, y - r * 0.8); ctx.quadraticCurveTo(x + r * 0.5, y - r * 1.7, x - r * 0.6, y - r * 2.05); ctx.stroke();
-      ctx.save(); ctx.translate(x + r * 0.55, y + r * 0.22); ctx.rotate(jaw * 0.55); // lower jaw swings open
-      ctx.fillStyle = '#7a1420'; ctx.beginPath(); ctx.moveTo(0, -r * 0.3); ctx.lineTo(r * 1.9, -r * 0.05); ctx.lineTo(r * 0.2, r * 0.3); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = CREAM2; ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 0.05); ctx.lineTo(r * 2.05, 0); ctx.quadraticCurveTo(r * 2.1, r * 0.4, r * 1.2, r * 0.5); ctx.lineTo(-r * 0.2, r * 0.6); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff'; tri(r * 1.75, 0, r * 1.9, -r * 0.42, r * 2.02, 0); tri(r * 1.2, 0, r * 1.3, -r * 0.3, r * 1.42, 0);
-      ctx.fillStyle = TEAL2; tri(r * 0.2, r * 0.5, r * 0.5, r * 1.25 + wv, r * 1.0, r * 0.5); // beard
-      ctx.restore();
-      if (jaw > 0.05) { ctx.fillStyle = '#7a1420'; ctx.beginPath(); ctx.moveTo(x + r * 0.5, y); ctx.lineTo(x + r * 2.5, y + r * 0.05); ctx.lineTo(x + r * 0.6, y + r * 0.45); ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = CREAM; // skull and long upper snout
-      ctx.beginPath(); ctx.ellipse(x + r * 0.45, y - r * 0.08, r * 1.15, r * 0.92, 0, 0, 6.3); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x + r * 0.7, y - r * 0.85); ctx.quadraticCurveTo(x + r * 1.9, y - r * 0.5, x + r * 2.45, y - r * 0.72);
-      ctx.quadraticCurveTo(x + r * 2.95, y - r * 0.55, x + r * 2.85, y + r * 0.02); ctx.lineTo(x + r * 0.7, y + r * 0.28); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff'; tri(x + r * 2.35, y + r * 0.04, x + r * 2.5, y + r * 0.55, x + r * 2.68, y + r * 0.03); tri(x + r * 1.75, y + r * 0.1, x + r * 1.86, y + r * 0.45, x + r * 2.0, y + r * 0.08);
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + r * 2.55, y - r * 0.38, r * 0.1, 0, 6.3); ctx.fill(); // nostril
-      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.ellipse(x + r * 1.0, y - r * 0.33, r * 0.36, r * 0.27, 0, 0, 6.3); ctx.fill(); // eye
-      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x + r * 1.05, y - r * 0.33, r * 0.1, r * 0.25, 0, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = TEAL2; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.moveTo(x + r * 0.45, y - r * 0.85); ctx.lineTo(x + r * 1.5, y - r * 0.52); ctx.stroke(); // brow
-      ctx.strokeStyle = BONE; ctx.lineWidth = 1.1 * u; // whiskers
-      ctx.beginPath(); ctx.moveTo(x + r * 2.6, y - r * 0.25); ctx.bezierCurveTo(x + r * 3.3, y - r * 1.4, x + r * 1.8, y - r * 1.9 + wv, x + r * 1.0, y - r * 1.55 - wv); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x + r * 2.5, y - r * 0.1); ctx.bezierCurveTo(x + r * 3.0, y + r * 1.5, x + r * 1.6, y + r * 1.7 - wv, x + r * 0.6, y + r * 1.5 + wv); ctx.stroke();
-      return [x + r * 2.7, y + r * 0.22];
     }
     function jet(m, t) { // high-pressure water blast from the mouth into the blockage
       var x1 = m[0], y1 = m[1], x2 = cx - ph * 0.36, on = ease((t - JET) / 0.12), i, g, a;
@@ -251,10 +254,10 @@
         ctx.strokeStyle = 'rgba(0,229,234,' + (1 - q / 0.5) + ')'; ctx.lineWidth = 3 * u;
         ctx.beginPath(); ctx.ellipse(cx, mid, ph * (0.3 + q * 2.4), ph * (0.3 + q * 1.1), 0, 0, 6.3); ctx.stroke();
       }
-      if (t < END + 1) { var mouth = serpent(hx, t, jetting ? 0.05 : 0.13, jetting ? 1 : ease((t - 1.3) / 0.3) * (q < 0 ? 0.5 : 1 - ease(q / 0.4))); if (jetting) jet(mouth, t); }
+      if (t < END + 1) { var mouth = serpent(G, hx, t, jetting ? 0.05 : 0.13, jetting ? 1 : ease((t - 1.3) / 0.3) * (q < 0 ? 0.5 : 1 - ease(q / 0.4))); if (jetting) jet(mouth, t); }
       else { // afterwards the serpent patrols the clear pipe now and then
         var loop = (t - END - 1) % 11, len = N * 7.2 * u;
-        if (loop > 6.5) serpent(-40 * u + (W + len + 80 * u) * ((loop - 6.5) / 4.5), t, 0.13, 0);
+        if (loop > 6.5) serpent(G, -40 * u + (W + len + 80 * u) * ((loop - 6.5) / 4.5), t, 0.13, 0);
       }
       // pipe walls and collars on top, so everything stays inside the pipe
       var wall = 4.5 * u;
@@ -280,8 +283,42 @@
   var how = doc.querySelector('.hm-how');
   if (how) {
     if (reduce || !hasIO) how.classList.add('hm-in');
-    else new IntersectionObserver(function (en, o) { if (en[0].isIntersecting) { how.classList.add('hm-in'); o.disconnect(); } }, { threshold: 0.3 }).observe(how);
+    else new IntersectionObserver(function (en, o) {
+      if (!en[0].isIntersecting) return;
+      how.classList.add('hm-in'); o.disconnect();
+      // the serpent leads the water down the pipe, from the first step to the last
+      var dots = all('.hm-how-dot', how);
+      swim(how, 'hm-how-serpent', 0.8, 2.95, function (cv) {
+        var o = cv.getBoundingClientRect(), a = dots[0].getBoundingClientRect(), b = dots[dots.length - 1].getBoundingClientRect();
+        return [a.left + a.width / 2 - o.left, a.top + a.height / 2 - o.top, b.left + b.width / 2 - o.left, b.top + b.height / 2 - o.top];
+      }, function (t, dist) { return dist * (t - 0.2) / 2.1; }, function (t) { return t < 2.3 ? Math.min(1, t / 0.3) : Math.max(0, 1 - (t - 2.3) / 0.6); });
+    }, { threshold: 0.3 }).observe(how);
   }
+  /* one pass of the serpent along a line inside `host`, drawn on its own overlay canvas */
+  function swim(host, cls, scale, dur, pathFn, hxFn, alphaFn) {
+    var cv = doc.createElement('canvas'); cv.className = cls; cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
+    var c = cv.getContext('2d'), d = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight, t0 = null;
+    cv.width = Math.round(w * d); cv.height = Math.round(h * d);
+    var P = pathFn(cv), ang = Math.atan2(P[3] - P[1], P[2] - P[0]), dist = Math.sqrt(Math.pow(P[2] - P[0], 2) + Math.pow(P[3] - P[1], 2));
+    var g = { ctx: c, mid: 0, ph: 60 * scale, u: scale };
+    requestAnimationFrame(function step(now) {
+      if (t0 === null) t0 = now;
+      var t = (now - t0) / 1000;
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+      if (t >= dur) { if (cv.parentNode) cv.parentNode.removeChild(cv); return; }
+      c.globalAlpha = alphaFn(t); c.translate(P[0], P[1]); c.rotate(ang);
+      serpent(g, hxFn(t, dist), t, 0.1, 0);
+      requestAnimationFrame(step);
+    });
+  }
+  /* and once across the bottom of the final call-to-action */
+  var cta = doc.querySelector('.cta-section');
+  if (cta && hasIO && !reduce) new IntersectionObserver(function (en, o) {
+    if (!en[0].isIntersecting) return;
+    o.disconnect();
+    swim(cta, 'hm-cta-serpent', 1, 4.2, function (cv) { return [0, cv.clientHeight - 30, cv.clientWidth, cv.clientHeight - 30]; },
+      function (t, dist) { return -30 + (dist + 280) * t / 4.2; }, function () { return 0.9; });
+  }, { threshold: 0.5 }).observe(cta);
 
   root.classList.add('hm-js');
   if (reduce) return;

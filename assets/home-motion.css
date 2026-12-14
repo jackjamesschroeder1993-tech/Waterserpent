@@ -200,9 +200,9 @@
 .hm-how-step h3 { font-size: 1.35rem; margin-bottom: 8px; }
 .hm-how-step p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
 /* pipe segment from this step's dot to the next one: ::before is the empty pipe, ::after the water */
-.hm-how-step:not(:last-child)::before, .hm-how-step:not(:last-child)::after { content: ''; position: absolute; top: 33px; left: 50%; width: calc(100% + 24px); height: 10px; }
-.hm-how-step:not(:last-child)::before { background: #07110c; border-top: 2px solid var(--green-mid); border-bottom: 2px solid var(--green-mid); box-sizing: border-box; }
-.hm-how-step:not(:last-child)::after { top: 35px; height: 6px; background: linear-gradient(90deg, var(--gold), var(--gold-light)); transform-origin: left center; }
+.hm-how-step:not(:last-of-type)::before, .hm-how-step:not(:last-of-type)::after { content: ''; position: absolute; top: 33px; left: 50%; width: calc(100% + 24px); height: 10px; }
+.hm-how-step:not(:last-of-type)::before { background: #07110c; border-top: 2px solid var(--green-mid); border-bottom: 2px solid var(--green-mid); box-sizing: border-box; }
+.hm-how-step:not(:last-of-type)::after { top: 35px; height: 6px; background: linear-gradient(90deg, var(--gold), var(--gold-light)); transform-origin: left center; }
 .hm-how-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 /* animated states (only once home-motion.js is running) */
 .hm-js .hm-how:not(.hm-in) .hm-how-dot { transform: scale(0.4); opacity: 0; }
@@ -216,9 +216,16 @@
   .hm-how { grid-template-columns: 1fr; gap: 28px; max-width: 460px; }
   .hm-how-step { display: grid; grid-template-columns: 60px 1fr; gap: 16px; text-align: left; align-items: start; }
   .hm-how-dot { width: 60px; height: 60px; margin: 0; font-size: 1.6rem; }
-  .hm-how-step:not(:last-child)::before, .hm-how-step:not(:last-child)::after { top: 30px; left: 25px; width: 10px; height: calc(100% + 28px); }
-  .hm-how-step:not(:last-child)::before { border: 0; border-left: 2px solid var(--green-mid); border-right: 2px solid var(--green-mid); }
-  .hm-how-step:not(:last-child)::after { top: 30px; left: 27px; width: 6px; height: calc(100% + 28px); background: linear-gradient(180deg, var(--gold), var(--gold-light)); transform-origin: center top; }
+  .hm-how-step:not(:last-of-type)::before, .hm-how-step:not(:last-of-type)::after { top: 30px; left: 25px; width: 10px; height: calc(100% + 28px); }
+  .hm-how-step:not(:last-of-type)::before { border: 0; border-left: 2px solid var(--green-mid); border-right: 2px solid var(--green-mid); }
+  .hm-how-step:not(:last-of-type)::after { top: 30px; left: 27px; width: 6px; height: calc(100% + 28px); background: linear-gradient(180deg, var(--gold), var(--gold-light)); transform-origin: center top; }
   .hm-js .hm-how:not(.hm-in) .hm-how-step::after { transform: scaleY(0); }
 }
 @media (prefers-reduced-motion: reduce) { .hm-how.hm-in .hm-how-dot { animation: none; } .hm-how.hm-in .hm-how-text, .hm-how.hm-in .hm-how-step::after { transition: none; } }
+
+/* ===== Serpent swim-through overlays (how-it-works pipe, final call-to-action) ===== */
+.hm-how { position: relative; }
+.hm-how-serpent { position: absolute; left: -20px; top: -40px; width: calc(100% + 40px); height: calc(100% + 80px); pointer-events: none; z-index: 2; }
+.cta-section { position: relative; overflow: hidden; }
+.cta-section .container { position: relative; z-index: 1; }
+.hm-cta-serpent { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
