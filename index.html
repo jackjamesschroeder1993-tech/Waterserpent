@@ -248,9 +248,10 @@
 <div class="form-group" id="fg-urgency"><label for="cf-urgency">How Urgent Is This?</label><select id="cf-urgency" aria-label="Urgency Level"><option value="">— Select urgency —</option><option value="Emergency">🚨 Emergency — happening right now</option><option value="Urgent">⚡ Urgent — needs fixing today</option><option value="Soon">📅 Soon — within the next few days</option><option value="Routine">✅ Routine — no rush</option></select></div>
 <div class="form-group" id="fg-message"><label>Describe the Problem <span class="req">*</span></label><textarea id="cf-message" placeholder="Tell us what's happening — e.g. 'Kitchen sink draining very slowly, been getting worse over 2 weeks. Single storey home, Ringwood East.'"></textarea><span class="form-error-msg">Please describe the problem so we can help</span></div>
 <div class="form-check"><input type="checkbox" id="cf-consent" checked><label for="cf-consent">I'm happy for Water Serpent Plumbing to contact me about my enquiry via phone or email.</label></div>
-<button type="button" class="btn-submit" onclick="submitContactForm()"><span id="submit-btn-text">📩 Send My Enquiry</span></button>
-<button type="button" class="btn-secondary hm-mailto" onclick="emailEnquiry()">✉ Or send it from your own email app</button>
-<p class="hm-mailto-note">Opens your email app with the details above already filled in — just press send.</p>
+<button type="button" class="btn-submit" onclick="emailEnquiry()">✉ Send From My Email App</button>
+<p class="hm-mailto-note">Fastest — opens your email app with the details above already filled in. Just press send.</p>
+<button type="button" class="btn-secondary hm-mailto" onclick="submitContactForm()"><span id="submit-btn-text">📩 Or send through this form</span></button>
+<p class="hm-mailto-note">No email app? This sends it for you — it can take a few seconds.</p>
 </form>
 <div class="form-success" id="form-sending" role="status" aria-live="polite">
 <div class="success-icon">📨</div>
