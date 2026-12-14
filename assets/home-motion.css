@@ -239,3 +239,18 @@
 /* ===== Enquiry form: "send from your own email app" fallback ===== */
 .hm-mailto { width: 100%; justify-content: center; margin-top: 12px; cursor: pointer; background: transparent; }
 .hm-mailto-note { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-top: 8px; }
+
+/* ===== INNER PAGES (service + suburb): same motion layer on the .inner-hero ===== */
+.inner-hero { position: relative; overflow: hidden; }
+.inner-hero > *:not(.hm-bubbles):not(.hm-pipe) { position: relative; z-index: 2; }
+.hm-js .inner-hero { padding-top: 190px; }
+.hm-js .inner-hero .hm-pipe { top: 104px; height: 64px; }
+.inner-hero .btn-primary { position: relative; overflow: hidden; animation: hm-pulse 2.4s ease-out infinite; }
+.inner-hero .btn-primary::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent); transform: translateX(-160%) skewX(-18deg); animation: hm-shine 4.5s ease-in-out infinite; }
+.why-feature { transition: transform 0.2s, border-color 0.2s; }
+.why-feature:hover { transform: translateY(-3px); border-color: var(--gold); }
+@media (max-width: 900px) {
+  .hm-js .inner-hero { padding-top: 136px; }
+  .hm-js .inner-hero .hm-pipe { top: 64px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) { .inner-hero .btn-primary { animation: none !important; } .inner-hero .btn-primary::after { display: none; } }

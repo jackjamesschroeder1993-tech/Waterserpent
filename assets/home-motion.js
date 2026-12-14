@@ -161,7 +161,13 @@
 
   /* ---- Intro: the water serpent swims down a blocked pipe and smashes the clog ---- */
   (function () {
-    var band = doc.querySelector('.hm-pipe'), cv = band && band.querySelector('canvas');
+    var band = doc.querySelector('.hm-pipe'), inner = doc.querySelector('.inner-hero');
+    if (!band && inner) {
+      band = doc.createElement('div'); band.className = 'hm-pipe'; band.setAttribute('aria-hidden', 'true'); band.title = 'Tap to replay';
+      band.innerHTML = '<canvas></canvas><span class="hm-pipe-caption">Blocked drain?&nbsp;<b>Cleared.</b></span>';
+      inner.insertBefore(band, inner.firstChild);
+    }
+    var cv = band && band.querySelector('canvas');
     if (!cv || !cv.getContext) return;
     var ctx = cv.getContext('2d'), W = 0, H = 0, top, bot, ph, mid, cx, u;
     var G, clog = [], roots = [], streaks = [], specks = [], t0 = null, raf = 0, onScreen = true, last = 0;
@@ -324,7 +330,7 @@
   if (reduce) return;
 
   /* ---- Hero bubbles (fewer on small screens) ---- */
-  var hero = doc.querySelector('.hero');
+  var hero = doc.querySelector('.hero, .inner-hero');
   if (hero) {
     var wrap = doc.createElement('div');
     wrap.className = 'hm-bubbles'; wrap.setAttribute('aria-hidden', 'true');
@@ -343,7 +349,7 @@
   }
 
   /* ---- Scroll reveal with per-row stagger ---- */
-  var targets = all('.section-header, .stat-card, .hm-checker, .contact-form, #yt-facade, .service-card, .testimonial-card, .blog-card, .suburb-grid, .faq-item, .cta-section .container');
+  var targets = all('.section-header, .stat-card, .why-feature, .hm-checker, .contact-form, #yt-facade, .service-card, .testimonial-card, .blog-card, .suburb-grid, .faq-item, .cta-section .container');
   if (!hasIO) return;
   var vh = window.innerHeight;
   targets = targets.filter(function (el) { return el.getBoundingClientRect().top > vh * 0.9; }); // never hide what is already on screen
@@ -380,6 +386,7 @@
     });
   }, { threshold: 0.6 });
   all('.stat-card .num').forEach(function (el) { cio.observe(el); });
+  all('.stat-card .stat-num').forEach(function (el) { if (/^\d+\s*PSI$/.test(el.textContent.trim())) cio.observe(el); }); // inner pages: only the PSI figure, never postcodes
 
   /* ---- Service cards: spotlight follows the cursor (mouse only) ---- */
   if (window.matchMedia('(hover: hover)').matches) {

@@ -29,6 +29,8 @@
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700;900&family=Barlow:wght@400;700&display=optional" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;700;900&family=Barlow:wght@400;700&display=optional" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="assets/main.css">
+<link rel="stylesheet" href="assets/home-motion.css?v=12">
+<script>document.documentElement.className+=" hm-js"</script>
 <style>.main-content a{color:var(--gold);}
 #call-sticky{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--gold);color:#04231f;text-align:center;padding:14px;font-weight:700;font-family:'Barlow Condensed',sans-serif;font-size:1.15rem;letter-spacing:.5px;box-shadow:0 -2px 12px rgba(0,0,0,.35);text-decoration:none}
 @media(max-width:640px){#call-sticky{display:block}body{padding-bottom:54px}}</style>
@@ -422,6 +424,7 @@ function toggleFaq(btn) {
   if (!isOpen) { btn.classList.add('open'); answer.style.maxHeight = answer.scrollHeight + 'px'; }
 }
 </script>
+<script src="assets/home-motion.js?v=12" defer></script>
 <script src="/call-tracking.js"></script>
 </body>
 </html>
