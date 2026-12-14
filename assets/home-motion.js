@@ -105,7 +105,7 @@
     if (!cv || !cv.getContext) return;
     var ctx = cv.getContext('2d'), W = 0, H = 0, top, bot, ph, mid, cx, u;
     var clog = [], roots = [], streaks = [], specks = [], t0 = null, raf = 0, onScreen = true, last = 0;
-    var HIT = 2.05, END = 3.9, N = 30;
+    var JET = 1.6, HIT = 2.3, END = 4.15, N = 30;
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
     function size() {
@@ -124,46 +124,86 @@
       specks = [];
       for (i = 0; i < Math.round(W / 22); i++) specks.push({ x: rnd(0, W), y: Math.random() < 0.5 ? rnd(0, top - 5) : rnd(bot + 5, H), r: rnd(0.5, 1.6) });
     }
-    function headX(t) { // glide in, coil back, strike, power out the far end
-      var stop = cx - ph * 0.62;
-      if (t < 1.55) return -30 * u + (stop + 30 * u) * ease((t - 0.25) / 1.3);
-      if (t < 1.9) return stop - 24 * u * ease((t - 1.55) / 0.35);
-      if (t < HIT) return stop - 24 * u + (cx - ph * 0.3 - stop + 24 * u) * Math.pow((t - 1.9) / (HIT - 1.9), 2);
-      var q = t - HIT; return cx - ph * 0.3 + q * 260 * u + q * q * 520 * u;
+    function headX(t) { // glide in, rear back, hold while the jet blasts, then power out the far end
+      var stop = cx - ph * 2.0, back = stop - 16 * u;
+      if (t < 1.4) return -30 * u + (stop + 30 * u) * ease((t - 0.2) / 1.2);
+      if (t < JET) return stop - 16 * u * ease((t - 1.4) / (JET - 1.4));
+      if (t < HIT) return back + Math.sin(t * 90) * 0.8 * u; // recoil shudder from the jet
+      var q = t - HIT; return back + q * 240 * u + q * q * 560 * u;
     }
-    function serpent(hx, t, amp) {
-      var sp = 7.2 * u, R = 9.5 * u, i, x, y, r, f, pts = [];
+    function tri(x1, y1, x2, y2, x3, y3) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
+    var CREAM = '#ddd7c0', CREAM2 = '#c8c2aa', BONE = '#f3efdf', TEAL = '#00c4c8', TEAL2 = '#0a8f93', INK = '#1d2a24';
+    function serpent(hx, t, amp, jaw) {
+      var sp = 7.2 * u, R = 9.5 * u, i, x, y, r, f, k, pts = [];
       for (i = 0; i < N; i++) {
         f = i / (N - 1); x = hx - i * sp;
-        y = mid + ph * 0.05 + Math.sin(x * 0.045 / u - t * 9) * ph * amp * (0.25 + 0.75 * f);
+        y = mid + ph * 0.04 + Math.sin(x * 0.045 / u - t * 9) * ph * amp * (0.2 + 0.8 * f);
         pts.push([x, y, R * Math.pow(1 - f, 0.75) + 1.6 * u]);
       }
-      ctx.fillStyle = '#0b6f73'; // tail fin
-      x = pts[N - 1][0]; y = pts[N - 1][1];
-      ctx.beginPath(); ctx.moveTo(x + 2 * u, y); ctx.lineTo(x - 13 * u, y - 7 * u); ctx.lineTo(x - 9 * u, y); ctx.lineTo(x - 13 * u, y + 7 * u); ctx.closePath(); ctx.fill();
-      for (i = N - 1; i >= 1; i--) { // dorsal spines
-        if (i % 3) continue; x = pts[i][0]; y = pts[i][1]; r = pts[i][2];
-        ctx.fillStyle = '#e9e2c8'; ctx.beginPath(); ctx.moveTo(x - r * 0.7, y - r * 0.8); ctx.lineTo(x - r * 0.9, y - r * 1.75); ctx.lineTo(x + r * 0.5, y - r * 0.9); ctx.closePath(); ctx.fill();
+      x = pts[N - 1][0]; y = pts[N - 1][1]; // tail: teal flame fin
+      ctx.fillStyle = TEAL2; tri(x + 3 * u, y, x - 16 * u, y - 9 * u, x - 9 * u, y);
+      ctx.fillStyle = TEAL; tri(x + 3 * u, y, x - 18 * u, y + 2 * u, x - 9 * u, y + 7 * u);
+      for (i = N - 2; i >= 1; i--) { // teal dorsal mane running down the back
+        x = pts[i][0]; y = pts[i][1]; r = pts[i][2]; k = 1.5 + (i < 8 ? (8 - i) * 0.12 : 0);
+        ctx.fillStyle = i % 2 ? TEAL : TEAL2;
+        tri(x + r * 0.5, y - r * 0.75, x - r * 1.5, y - r * (k + 0.35 + 0.2 * Math.sin(t * 12 + i)), x - r * 0.75, y - r * 0.7);
       }
-      for (i = N - 1; i >= 0; i--) { // body, tail first
+      for (i = N - 1; i >= 0; i--) { // scaled body, tail first
         x = pts[i][0]; y = pts[i][1]; r = pts[i][2];
-        ctx.fillStyle = i % 2 ? '#00a9ad' : '#00c4c8'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill();
-        ctx.fillStyle = 'rgba(233,226,200,0.85)'; ctx.beginPath(); ctx.arc(x, y + r * 0.45, r * 0.55, 0, 6.3); ctx.fill(); // belly
-        ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.arc(x - r * 0.1, y - r * 0.45, r * 0.38, 0, 6.3); ctx.fill();
+        ctx.fillStyle = i % 2 ? CREAM2 : CREAM; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill();
+        ctx.fillStyle = BONE; ctx.beginPath(); ctx.ellipse(x, y + r * 0.5, r * 0.75, r * 0.45, 0, 0, 6.3); ctx.fill(); // belly plates
+        ctx.strokeStyle = 'rgba(60,70,58,0.6)'; ctx.lineWidth = 0.9 * u; // scale edges
+        ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.1, r * 0.8, -1.15, 1.0); ctx.stroke();
+        if (r > 4 * u) { ctx.beginPath(); ctx.arc(x - r * 0.25, y - r * 0.55, r * 0.5, -0.9, 0.9); ctx.stroke(); }
       }
-      x = pts[0][0]; y = pts[0][1]; r = R * 1.25; // head
-      ctx.strokeStyle = '#e9e2c8'; ctx.lineWidth = 2.2 * u; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(x - r * 0.2, y - r * 0.7); ctx.quadraticCurveTo(x - r * 1.2, y - r * 1.5, x - r * 2.1, y - r * 1.25); ctx.stroke(); // horn
-      ctx.beginPath(); ctx.moveTo(x + r * 0.3, y - r * 0.75); ctx.quadraticCurveTo(x - r * 0.5, y - r * 1.9, x - r * 1.5, y - r * 1.9); ctx.stroke();
-      ctx.fillStyle = '#00c4c8'; ctx.beginPath(); ctx.ellipse(x + r * 0.55, y, r * 1.45, r * 0.98, 0, 0, 6.3); ctx.fill();
-      ctx.fillStyle = '#00e5ea'; ctx.beginPath(); ctx.ellipse(x + r * 1.35, y + r * 0.12, r * 0.8, r * 0.62, 0, 0, 6.3); ctx.fill(); // snout
-      ctx.fillStyle = 'rgba(233,226,200,0.9)'; ctx.beginPath(); ctx.ellipse(x + r * 0.7, y + r * 0.55, r * 1.1, r * 0.36, 0, 0, 6.3); ctx.fill(); // jaw
-      ctx.strokeStyle = '#04383a'; ctx.lineWidth = 1.3 * u; ctx.beginPath(); ctx.moveTo(x + r * 2.05, y + r * 0.3); ctx.quadraticCurveTo(x + r * 1.2, y + r * 0.55, x + r * 0.3, y + r * 0.3); ctx.stroke(); // mouth
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + r * 0.75, y - r * 0.32, r * 0.34, 0, 6.3); ctx.fill(); // eye
-      ctx.fillStyle = '#04231f'; ctx.beginPath(); ctx.arc(x + r * 0.84, y - r * 0.3, r * 0.17, 0, 6.3); ctx.fill();
-      ctx.strokeStyle = '#04383a'; ctx.lineWidth = 1.6 * u; ctx.beginPath(); ctx.moveTo(x + r * 0.3, y - r * 0.78); ctx.lineTo(x + r * 1.15, y - r * 0.5); ctx.stroke(); // brow
-      ctx.strokeStyle = 'rgba(233,226,200,0.9)'; ctx.lineWidth = 1 * u; // whisker
-      ctx.beginPath(); ctx.moveTo(x + r * 1.9, y + r * 0.05); ctx.quadraticCurveTo(x + r * 1.5, y + r * 1.3 + Math.sin(t * 9) * r * 0.3, x + r * 0.3, y + r * 1.35); ctx.stroke();
+      // ---- dragon head ----
+      x = pts[0][0]; y = pts[0][1]; r = R * 1.45;
+      var wv = Math.sin(t * 10) * r * 0.18;
+      for (k = 0; k < 5; k++) { // mane streaming back from the skull
+        ctx.fillStyle = k % 2 ? TEAL2 : TEAL;
+        tri(x + r * (0.5 - k * 0.3), y - r * 0.6, x - r * (1.5 + k * 0.45), y - r * (1.75 - k * 0.42) + wv * (k + 1) * 0.5, x - r * (0.3 + k * 0.3), y + r * (-0.1 + k * 0.12));
+      }
+      ctx.strokeStyle = BONE; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; // antlers
+      ctx.lineWidth = 2.4 * u; ctx.beginPath(); ctx.moveTo(x + r * 0.35, y - r * 0.75); ctx.quadraticCurveTo(x - r * 0.5, y - r * 2.0, x - r * 2.1, y - r * 2.1); ctx.stroke();
+      ctx.lineWidth = 1.8 * u; ctx.beginPath(); ctx.moveTo(x - r * 0.55, y - r * 1.72); ctx.lineTo(x - r * 0.75, y - r * 2.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + r * 0.75, y - r * 0.8); ctx.quadraticCurveTo(x + r * 0.5, y - r * 1.7, x - r * 0.6, y - r * 2.05); ctx.stroke();
+      ctx.save(); ctx.translate(x + r * 0.55, y + r * 0.22); ctx.rotate(jaw * 0.55); // lower jaw swings open
+      ctx.fillStyle = '#7a1420'; ctx.beginPath(); ctx.moveTo(0, -r * 0.3); ctx.lineTo(r * 1.9, -r * 0.05); ctx.lineTo(r * 0.2, r * 0.3); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = CREAM2; ctx.beginPath(); ctx.moveTo(-r * 0.3, -r * 0.05); ctx.lineTo(r * 2.05, 0); ctx.quadraticCurveTo(r * 2.1, r * 0.4, r * 1.2, r * 0.5); ctx.lineTo(-r * 0.2, r * 0.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; tri(r * 1.75, 0, r * 1.9, -r * 0.42, r * 2.02, 0); tri(r * 1.2, 0, r * 1.3, -r * 0.3, r * 1.42, 0);
+      ctx.fillStyle = TEAL2; tri(r * 0.2, r * 0.5, r * 0.5, r * 1.25 + wv, r * 1.0, r * 0.5); // beard
+      ctx.restore();
+      if (jaw > 0.05) { ctx.fillStyle = '#7a1420'; ctx.beginPath(); ctx.moveTo(x + r * 0.5, y); ctx.lineTo(x + r * 2.5, y + r * 0.05); ctx.lineTo(x + r * 0.6, y + r * 0.45); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = CREAM; // skull and long upper snout
+      ctx.beginPath(); ctx.ellipse(x + r * 0.45, y - r * 0.08, r * 1.15, r * 0.92, 0, 0, 6.3); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + r * 0.7, y - r * 0.85); ctx.quadraticCurveTo(x + r * 1.9, y - r * 0.5, x + r * 2.45, y - r * 0.72);
+      ctx.quadraticCurveTo(x + r * 2.95, y - r * 0.55, x + r * 2.85, y + r * 0.02); ctx.lineTo(x + r * 0.7, y + r * 0.28); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff'; tri(x + r * 2.35, y + r * 0.04, x + r * 2.5, y + r * 0.55, x + r * 2.68, y + r * 0.03); tri(x + r * 1.75, y + r * 0.1, x + r * 1.86, y + r * 0.45, x + r * 2.0, y + r * 0.08);
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x + r * 2.55, y - r * 0.38, r * 0.1, 0, 6.3); ctx.fill(); // nostril
+      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.ellipse(x + r * 1.0, y - r * 0.33, r * 0.36, r * 0.27, 0, 0, 6.3); ctx.fill(); // eye
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(x + r * 1.05, y - r * 0.33, r * 0.1, r * 0.25, 0, 0, 6.3); ctx.fill();
+      ctx.strokeStyle = TEAL2; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.moveTo(x + r * 0.45, y - r * 0.85); ctx.lineTo(x + r * 1.5, y - r * 0.52); ctx.stroke(); // brow
+      ctx.strokeStyle = BONE; ctx.lineWidth = 1.1 * u; // whiskers
+      ctx.beginPath(); ctx.moveTo(x + r * 2.6, y - r * 0.25); ctx.bezierCurveTo(x + r * 3.3, y - r * 1.4, x + r * 1.8, y - r * 1.9 + wv, x + r * 1.0, y - r * 1.55 - wv); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x + r * 2.5, y - r * 0.1); ctx.bezierCurveTo(x + r * 3.0, y + r * 1.5, x + r * 1.6, y + r * 1.7 - wv, x + r * 0.6, y + r * 1.5 + wv); ctx.stroke();
+      return [x + r * 2.7, y + r * 0.22];
+    }
+    function jet(m, t) { // high-pressure water blast from the mouth into the blockage
+      var x1 = m[0], y1 = m[1], x2 = cx - ph * 0.36, on = ease((t - JET) / 0.12), i, g, a;
+      var reach = x1 + (x2 - x1) * on, spread = ph * 0.16;
+      g = ctx.createLinearGradient(x1, 0, x2, 0); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(0,229,234,0.55)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x1, y1 - 1.5 * u); ctx.lineTo(reach, mid - spread + rnd(-1, 1) * u); ctx.lineTo(reach, mid + spread + rnd(-1, 1) * u); ctx.lineTo(x1, y1 + 1.5 * u); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * u; ctx.lineCap = 'round';
+      for (i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(reach, mid + rnd(-spread, spread) * 0.8); ctx.stroke(); }
+      if (on < 1) return;
+      for (i = 0; i < 16; i++) { // spray kicking back off the blockage
+        a = rnd(1.9, 4.4); g = rnd(4, 26) * u;
+        ctx.fillStyle = 'rgba(200,250,252,' + rnd(0.4, 0.95) + ')'; ctx.beginPath(); ctx.arc(x2 + Math.cos(a) * g, mid + Math.sin(a) * g * 0.9, rnd(0.8, 2.6) * u, 0, 6.3); ctx.fill();
+      }
+      ctx.font = '900 ' + Math.round(11 * u) + 'px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#04231f'; ctx.strokeStyle = '#00e5ea'; ctx.lineWidth = 1.2 * u; g = ctx.measureText('5000 PSI').width + 10 * u; a = (x1 + x2) / 2;
+      ctx.beginPath(); ctx.rect(a - g / 2, top + 2.5 * u, g, 14 * u); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#00e5ea'; ctx.fillText('5000 PSI', a, top + 13.2 * u);
     }
     function frame(now) {
       raf = 0;
@@ -193,7 +233,7 @@
         }
       }
       // the blockage
-      var hx = headX(t), jig = q < 0 && hx > cx - ph * 1.4 ? 0.6 * u : 0, fade = q > 0 ? Math.max(0, 1 - q / 1.15) : 1;
+      var hx = headX(t), jetting = t > JET && q < 0, jig = jetting ? (0.6 + 2.2 * (t - JET) / (HIT - JET)) * u : 0, fade = q > 0 ? Math.max(0, 1 - q / 1.15) : 1;
       if (fade > 0) {
         ctx.globalAlpha = fade; ctx.lineCap = 'round'; ctx.strokeStyle = '#6b4a2b';
         for (i = 0; i < roots.length; i++) {
@@ -211,10 +251,10 @@
         ctx.strokeStyle = 'rgba(0,229,234,' + (1 - q / 0.5) + ')'; ctx.lineWidth = 3 * u;
         ctx.beginPath(); ctx.ellipse(cx, mid, ph * (0.3 + q * 2.4), ph * (0.3 + q * 1.1), 0, 0, 6.3); ctx.stroke();
       }
-      if (t < END + 1) serpent(hx, t, 0.13);
+      if (t < END + 1) { var mouth = serpent(hx, t, jetting ? 0.05 : 0.13, jetting ? 1 : ease((t - 1.3) / 0.3) * (q < 0 ? 0.5 : 1 - ease(q / 0.4))); if (jetting) jet(mouth, t); }
       else { // afterwards the serpent patrols the clear pipe now and then
         var loop = (t - END - 1) % 11, len = N * 7.2 * u;
-        if (loop > 6.5) serpent(-40 * u + (W + len + 80 * u) * ((loop - 6.5) / 4.5), t, 0.13);
+        if (loop > 6.5) serpent(-40 * u + (W + len + 80 * u) * ((loop - 6.5) / 4.5), t, 0.13, 0);
       }
       // pipe walls and collars on top, so everything stays inside the pipe
       var wall = 4.5 * u;
