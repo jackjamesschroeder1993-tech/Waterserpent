@@ -22,7 +22,7 @@
   100% { transform: translate3d(-12px,-95vh,0) scale(1.15); opacity: 0; }
 }
 .hm-wave { position: absolute; left: 0; bottom: -1px; width: 200%; height: 56px; z-index: 1; pointer-events: none; display: block; }
-.hm-wave path { fill: var(--green); }
+.hm-wave path { fill: var(--darker); }
 .hm-wave.w1 { opacity: 0.55; animation: hm-drift 14s linear infinite; }
 .hm-wave.w2 { opacity: 0.9; height: 38px; animation: hm-drift 9s linear infinite reverse; }
 @keyframes hm-drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
