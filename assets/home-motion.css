@@ -1,0 +1,147 @@
+/* Homepage-only motion & interaction layer.
+   Everything animates transform/opacity only (no layout shift), and all of it
+   switches off under prefers-reduced-motion. Content is never hidden unless
+   home-motion.js has run (html.hm-js), so the page works without JavaScript. */
+
+/* ===== HERO: rising bubbles, floating logo, sonar rings, wave ===== */
+.hero { position: relative; overflow: hidden; }
+.hero-content { position: relative; z-index: 2; }
+.hm-bubbles { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.hm-bubbles span {
+  position: absolute; bottom: -40px; border-radius: 50%;
+  border: 1px solid rgba(0,229,234,0.45);
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35), rgba(0,196,200,0.08) 60%, transparent 70%);
+  opacity: 0; will-change: transform, opacity;
+  animation: hm-rise linear infinite;
+}
+@keyframes hm-rise {
+  0%   { transform: translate3d(0,0,0) scale(0.6); opacity: 0; }
+  10%  { opacity: 0.7; }
+  50%  { transform: translate3d(18px,-45vh,0) scale(1); }
+  90%  { opacity: 0.35; }
+  100% { transform: translate3d(-12px,-95vh,0) scale(1.15); opacity: 0; }
+}
+.hm-wave { position: absolute; left: 0; bottom: -1px; width: 200%; height: 56px; z-index: 1; pointer-events: none; display: block; }
+.hm-wave path { fill: var(--green); }
+.hm-wave.w1 { opacity: 0.55; animation: hm-drift 14s linear infinite; }
+.hm-wave.w2 { opacity: 0.9; height: 38px; animation: hm-drift 9s linear infinite reverse; }
+@keyframes hm-drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
+
+.hero-logo-big { animation: hm-float 6s ease-in-out infinite; }
+@keyframes hm-float { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-12px,0); } }
+.hm-ring {
+  position: absolute; top: 50%; left: 50%; width: 72%; aspect-ratio: 1/1; margin: 0;
+  border: 2px solid var(--gold); border-radius: 50%; opacity: 0; pointer-events: none; z-index: -1;
+  transform: translate(-50%,-50%) scale(0.7);
+  animation: hm-sonar 4.5s ease-out infinite;
+}
+.hm-ring.r2 { animation-delay: 1.5s; }
+.hm-ring.r3 { animation-delay: 3s; }
+@keyframes hm-sonar {
+  0%   { transform: translate(-50%,-50%) scale(0.7); opacity: 0.5; }
+  100% { transform: translate(-50%,-50%) scale(1.5); opacity: 0; }
+}
+
+/* Call button: soft pulse + light sweep */
+.hero .btn-primary, .cta-section .btn-primary { position: relative; overflow: hidden; }
+.hero .btn-primary { animation: hm-pulse 2.4s ease-out infinite; }
+@keyframes hm-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(0,229,234,0.55); }
+  70%  { box-shadow: 0 0 0 16px rgba(0,229,234,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,229,234,0); }
+}
+.hero .btn-primary::after, .cta-section .btn-primary::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
+  transform: translateX(-160%) skewX(-18deg); animation: hm-shine 4.5s ease-in-out infinite;
+}
+@keyframes hm-shine { 0%,60% { transform: translateX(-160%) skewX(-18deg); } 100% { transform: translateX(420%) skewX(-18deg); } }
+
+/* Hero text entrance (logo is left alone so LCP is not delayed) */
+.hm-js .hero-left > * { animation: hm-up 0.7s cubic-bezier(.2,.7,.2,1) both; }
+.hm-js .hero-left > *:nth-child(2) { animation-delay: 0.08s; }
+.hm-js .hero-left > *:nth-child(3) { animation-delay: 0.16s; }
+.hm-js .hero-left > *:nth-child(4) { animation-delay: 0.24s; }
+.hm-js .hero-left > *:nth-child(5) { animation-delay: 0.32s; }
+@keyframes hm-up { from { opacity: 0; transform: translate3d(0,22px,0); } to { opacity: 1; transform: none; } }
+
+/* Emergency strip: moving sheen */
+.emergency-strip { position: relative; overflow: hidden; }
+.emergency-strip::after {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(0,229,234,0.16), transparent);
+  animation: hm-sheen 6s linear infinite;
+}
+@keyframes hm-sheen { from { transform: translateX(-120%); } to { transform: translateX(460%); } }
+
+/* ===== SCROLL REVEAL ===== */
+.hm-js .hm-reveal { opacity: 0; transform: translate3d(0,28px,0); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(.2,.7,.2,1); transition-delay: var(--hm-d, 0s); }
+.hm-js .hm-reveal.hm-in { opacity: 1; transform: none; }
+/* once revealed, hand hover transitions back to the card's own styles */
+.hm-js .hm-reveal.hm-done { transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s, background 0.2s; transition-delay: 0s; }
+
+/* Stats */
+.stat-card { transition: transform 0.2s, border-color 0.2s; }
+.stat-card:hover { transform: translateY(-4px); border-color: var(--gold); }
+.stat-card .num { font-variant-numeric: tabular-nums; }
+
+/* Service cards: cursor spotlight + icon pop */
+.service-card::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.25s;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(0,229,234,0.13), transparent 70%);
+}
+.service-card:hover::after { opacity: 1; }
+.service-icon { transition: transform 0.35s cubic-bezier(.3,1.6,.5,1); transform-origin: left center; }
+.service-card:hover .service-icon { transform: scale(1.2) rotate(-8deg); }
+.service-card .learn-more { display: inline-block; transition: transform 0.2s; }
+.service-card:hover .learn-more { transform: translateX(6px); }
+
+/* Review stars pop in one by one */
+.hm-js .testimonial-card .stars span { display: inline-block; opacity: 0; transform: scale(0.2) rotate(-40deg); }
+.hm-js .testimonial-card.hm-in .stars span { animation: hm-star 0.45s cubic-bezier(.3,1.7,.5,1) forwards; animation-delay: calc(var(--hm-d, 0s) + 0.25s + var(--i) * 0.09s); }
+@keyframes hm-star { to { opacity: 1; transform: none; } }
+.testimonial-card { transition: transform 0.2s, border-color 0.2s; }
+.testimonial-card:hover { transform: translateY(-4px); border-color: var(--gold); }
+
+.suburb-card .pin { display: inline-block; transition: transform 0.3s cubic-bezier(.3,1.7,.5,1); }
+.suburb-card:hover .pin { transform: translateY(-4px) scale(1.2); }
+
+/* ===== SYMPTOM CHECKER ===== */
+.hm-checker { max-width: 900px; margin: 0 auto; }
+.hm-chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 24px; }
+.hm-chip {
+  background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 100px;
+  padding: 10px 18px; min-height: 44px; cursor: pointer;
+  font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+}
+.hm-chip:hover { border-color: var(--gold); transform: translateY(-2px); }
+.hm-chip:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+.hm-chip[aria-selected="true"] { background: var(--gold); color: var(--darker); border-color: var(--gold); }
+.hm-panel {
+  background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid var(--gold);
+  border-radius: 8px; padding: 26px 28px; margin-bottom: 16px;
+  display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start;
+}
+.hm-js .hm-panel { display: none; margin-bottom: 0; }
+.hm-js .hm-panel.hm-active { display: grid; animation: hm-up 0.4s cubic-bezier(.2,.7,.2,1) both; }
+.hm-panel-icon { font-size: 2.6rem; line-height: 1; }
+.hm-panel.hm-active .hm-panel-icon { animation: hm-wobble 0.6s ease both; }
+@keyframes hm-wobble { 0% { transform: scale(0.4) rotate(-20deg); } 60% { transform: scale(1.15) rotate(8deg); } 100% { transform: none; } }
+.hm-panel h3 { font-size: 1.4rem; margin-bottom: 8px; }
+.hm-panel p { color: var(--text-muted); font-size: 0.98rem; line-height: 1.6; margin-bottom: 16px; }
+.hm-panel .hm-urgent { display: inline-block; background: rgba(255,80,80,0.15); border: 1px solid #ff6b6b; color: #ff9b9b; border-radius: 100px; padding: 2px 12px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+.hm-panel-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.hm-panel-ctas .btn-primary, .hm-panel-ctas .btn-secondary { font-size: 0.95rem; padding: 10px 18px; }
+@media (max-width: 580px) { .hm-panel { grid-template-columns: 1fr; gap: 10px; padding: 22px 20px; } }
+
+/* ===== REDUCED MOTION: everything static, everything visible ===== */
+@media (prefers-reduced-motion: reduce) {
+  .hm-bubbles, .hm-ring { display: none; }
+  .hm-wave, .hero-logo-big, .hero .btn-primary, .hero .btn-primary::after, .cta-section .btn-primary::after,
+  .emergency-strip::after, .hm-js .hero-left > *, .hm-panel.hm-active, .hm-panel.hm-active .hm-panel-icon { animation: none !important; }
+  .hero .btn-primary::after, .cta-section .btn-primary::after, .emergency-strip::after { display: none; }
+  .hm-js .hm-reveal { opacity: 1; transform: none; transition: none; }
+  .hm-js .testimonial-card .stars span { opacity: 1; transform: none; animation: none !important; }
+  .service-icon, .suburb-card .pin, .service-card .learn-more { transition: none; }
+}
