@@ -42,6 +42,63 @@
     });
   });
 
+  /* ---- Step-by-step enquiry form ---- */
+  var form = doc.getElementById('contact-form'), steps = all('.hm-step', form), cur = 0;
+  var fill = doc.getElementById('hm-progress-fill'), status = doc.getElementById('hm-step-status'), labels = all('.hm-progress-steps li', form);
+  function show(i, focus) {
+    cur = i;
+    steps.forEach(function (st, n) { st.classList.toggle('hm-current', n === i); });
+    labels.forEach(function (l, n) { l.classList.toggle('hm-on', n <= i); });
+    if (fill) fill.style.transform = 'scaleX(' + (i + 1) / steps.length + ')';
+    if (status) status.textContent = 'Step ' + (i + 1) + ' of ' + steps.length + (i === steps.length - 1 ? ' — last one' : i === 0 ? ' — takes under a minute' : '');
+    if (focus) { var f = steps[i].querySelector('.hm-tile, input:not([type=checkbox]), select, textarea'); if (f) f.focus({ preventScroll: true }); }
+  }
+  if (form && steps.length) {
+    form.classList.add('hm-stepped');
+    // urgency: big tap targets that drive the original <select>
+    var sel = doc.getElementById('cf-urgency'), note = doc.getElementById('hm-emerg-note');
+    if (sel) {
+      var tiles = doc.createElement('div'); tiles.className = 'hm-tiles'; tiles.setAttribute('role', 'group'); tiles.setAttribute('aria-label', 'How urgent is this?');
+      all('option', sel).forEach(function (o) {
+        if (!o.value) return;
+        var t = doc.createElement('button'); t.type = 'button'; t.className = 'hm-tile'; t.textContent = o.textContent; t.setAttribute('aria-pressed', 'false');
+        t.addEventListener('click', function () {
+          sel.value = o.value;
+          all('.hm-tile', tiles).forEach(function (x) { x.setAttribute('aria-pressed', x === t ? 'true' : 'false'); });
+          if (note) note.hidden = o.value !== 'Emergency';
+        });
+        tiles.appendChild(t);
+      });
+      sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true');
+      sel.parentNode.insertBefore(tiles, sel.nextSibling);
+    }
+    all('.hm-next', form).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (cur === 0) { // the problem description is the only required field before the last step
+          var g = doc.getElementById('fg-message'), m = doc.getElementById('cf-message');
+          if (!m.value.trim()) { g.classList.add('has-error'); m.focus(); return; }
+          g.classList.remove('has-error');
+        }
+        show(cur + 1, true);
+      });
+    });
+    all('.hm-back', form).forEach(function (btn) { btn.addEventListener('click', function () { show(cur - 1, true); }); });
+  }
+
+  /* ---- Symptom checker -> enquiry form, with the service already chosen ---- */
+  all('.hm-prefill').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var svc = doc.getElementById('cf-service'), target = doc.getElementById('enquiry');
+      if (!svc || !target || !form || form.style.display === 'none') return; // fall back to the plain #enquiry jump
+      e.preventDefault();
+      svc.value = a.getAttribute('data-service');
+      if (steps.length) show(0);
+      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      var box = form.parentNode; box.classList.remove('hm-flash'); void box.offsetWidth; box.classList.add('hm-flash');
+      setTimeout(function () { var m = doc.getElementById('cf-message'); if (m) m.focus({ preventScroll: true }); }, reduce ? 0 : 700);
+    });
+  });
+
   /* ---- Intro: the water serpent swims down a blocked pipe and smashes the clog ---- */
   (function () {
     var band = doc.querySelector('.hm-pipe'), cv = band && band.querySelector('canvas');
