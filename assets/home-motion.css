@@ -229,3 +229,9 @@
 .cta-section { position: relative; overflow: hidden; }
 .cta-section .container { position: relative; z-index: 1; }
 .hm-cta-serpent { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+/* ===== Enquiry form: instant "sending" state ===== */
+.hm-sendbar { height: 6px; max-width: 280px; margin: 14px auto; background: rgba(255,255,255,0.1); border-radius: 100px; overflow: hidden; }
+.hm-sendbar span { display: block; width: 40%; height: 100%; border-radius: 100px; background: linear-gradient(90deg, var(--green-light), var(--gold-light)); animation: hm-sendbar 1.1s ease-in-out infinite; }
+@keyframes hm-sendbar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+@media (prefers-reduced-motion: reduce) { .hm-sendbar span { animation: none; width: 100%; } }
