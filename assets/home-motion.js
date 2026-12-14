@@ -276,6 +276,13 @@
     band.addEventListener('click', function () { if (reduce) return; t0 = null; size(); kick(); });
   })();
 
+  /* ---- How it works: steps light up in order as the pipe fills ---- */
+  var how = doc.querySelector('.hm-how');
+  if (how) {
+    if (reduce || !hasIO) how.classList.add('hm-in');
+    else new IntersectionObserver(function (en, o) { if (en[0].isIntersecting) { how.classList.add('hm-in'); o.disconnect(); } }, { threshold: 0.3 }).observe(how);
+  }
+
   root.classList.add('hm-js');
   if (reduce) return;
 

@@ -191,3 +191,34 @@
   .hm-js .hero-content { padding-top: 74px; }
 }
 @media (prefers-reduced-motion: reduce) { .hm-pipe-caption { transition: none; } }
+
+/* ===== HOW IT WORKS: four steps joined by a pipe that fills as each step lights up ===== */
+.hm-how { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; max-width: 1100px; margin: 0 auto 40px; padding: 0; }
+.hm-how-step { position: relative; text-align: center; }
+.hm-how-dot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 50%; background: var(--card-bg); border: 3px solid var(--gold); font-size: 2rem; line-height: 1; box-shadow: 0 0 0 6px rgba(0,196,200,0.12); }
+.hm-how-num { display: block; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--gold); margin-bottom: 4px; }
+.hm-how-step h3 { font-size: 1.35rem; margin-bottom: 8px; }
+.hm-how-step p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
+/* pipe segment from this step's dot to the next one: ::before is the empty pipe, ::after the water */
+.hm-how-step:not(:last-child)::before, .hm-how-step:not(:last-child)::after { content: ''; position: absolute; top: 33px; left: 50%; width: calc(100% + 24px); height: 10px; }
+.hm-how-step:not(:last-child)::before { background: #07110c; border-top: 2px solid var(--green-mid); border-bottom: 2px solid var(--green-mid); box-sizing: border-box; }
+.hm-how-step:not(:last-child)::after { top: 35px; height: 6px; background: linear-gradient(90deg, var(--gold), var(--gold-light)); transform-origin: left center; }
+.hm-how-cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+/* animated states (only once home-motion.js is running) */
+.hm-js .hm-how:not(.hm-in) .hm-how-dot { transform: scale(0.4); opacity: 0; }
+.hm-js .hm-how:not(.hm-in) .hm-how-text { opacity: 0; transform: translate3d(0,16px,0); }
+.hm-js .hm-how:not(.hm-in) .hm-how-step::after { transform: scaleX(0); }
+.hm-how.hm-in .hm-how-dot { animation: hm-how-pop 0.55s cubic-bezier(.3,1.7,.5,1) both; animation-delay: calc(var(--i) * 0.75s); }
+.hm-how.hm-in .hm-how-text { transition: opacity 0.5s ease, transform 0.5s ease; transition-delay: calc(var(--i) * 0.75s + 0.1s); }
+.hm-how.hm-in .hm-how-step::after { transition: transform 0.55s linear; transition-delay: calc(var(--i) * 0.75s + 0.25s); }
+@keyframes hm-how-pop { 0% { transform: scale(0.4); opacity: 0; box-shadow: 0 0 0 0 rgba(0,229,234,0.7); } 60% { opacity: 1; } 100% { transform: none; opacity: 1; box-shadow: 0 0 0 6px rgba(0,196,200,0.12); } }
+@media (max-width: 760px) {
+  .hm-how { grid-template-columns: 1fr; gap: 28px; max-width: 460px; }
+  .hm-how-step { display: grid; grid-template-columns: 60px 1fr; gap: 16px; text-align: left; align-items: start; }
+  .hm-how-dot { width: 60px; height: 60px; margin: 0; font-size: 1.6rem; }
+  .hm-how-step:not(:last-child)::before, .hm-how-step:not(:last-child)::after { top: 30px; left: 25px; width: 10px; height: calc(100% + 28px); }
+  .hm-how-step:not(:last-child)::before { border: 0; border-left: 2px solid var(--green-mid); border-right: 2px solid var(--green-mid); }
+  .hm-how-step:not(:last-child)::after { top: 30px; left: 27px; width: 6px; height: calc(100% + 28px); background: linear-gradient(180deg, var(--gold), var(--gold-light)); transform-origin: center top; }
+  .hm-js .hm-how:not(.hm-in) .hm-how-step::after { transform: scaleY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .hm-how.hm-in .hm-how-dot { animation: none; } .hm-how.hm-in .hm-how-text, .hm-how.hm-in .hm-how-step::after { transition: none; } }
