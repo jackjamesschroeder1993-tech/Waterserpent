@@ -109,6 +109,29 @@
     c.fillStyle = 'rgba(160,235,240,0.9)'; c.beginPath(); c.ellipse(x, y, 2.4, 3.6, 0, 0, 6.3); c.fill();
   }
 
+  function tagBox(c, x, y, text, col) {
+    c.font = '900 15px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; c.textAlign = 'center';
+    var tw = c.measureText(text).width + 14; c.fillStyle = '#04231f'; c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.rect(x - tw / 2, y, tw, 22); c.fill(); c.stroke();
+    c.fillStyle = col; c.fillText(text, x, y + 16);
+  }
+  var GY = FLOOR - 6; // top of the lawn / footpath in the outdoor scenes
+  function house(c, x, lit) {
+    c.fillStyle = '#cfc9b8'; c.fillRect(x, 172, 200, GY - 172);
+    c.fillStyle = '#3d5247'; c.beginPath(); c.moveTo(x - 18, 174); c.lineTo(x + 100, 100); c.lineTo(x + 218, 174); c.closePath(); c.fill();
+    c.fillStyle = lit ? '#f2c230' : '#12281f'; c.fillRect(x + 24, 198, 54, 44); c.strokeStyle = SHADE; c.lineWidth = 3; c.strokeRect(x + 24, 198, 54, 44);
+    c.beginPath(); c.moveTo(x + 51, 198); c.lineTo(x + 51, 242); c.moveTo(x + 24, 220); c.lineTo(x + 78, 220); c.stroke();
+    c.fillStyle = '#5b4630'; rr(c, x + 128, 216, 46, GY - 216, 3); c.fill(); c.fillStyle = '#c9a227'; c.beginPath(); c.arc(x + 136, 258, 2.5, 0, 6.3); c.fill();
+  }
+  // inspection opening / overflow gully at the top of the riser, spilling until the drain is cleared
+  function gully(c, S, x0, x1, spill) {
+    var cx = (x0 + x1) / 2, w, i;
+    if (spill && S.q < 0.9) { w = 1 - ease(S.q / 0.9);
+      c.fillStyle = S.W(0.8); c.beginPath(); c.ellipse(cx, GY + 1, (x1 - x0) * 1.5 * w + 4, 6 * w + 1, 0, 0, 6.3); c.fill();
+      for (i = 0; i < 3; i++) { c.beginPath(); c.arc(cx - 14 + i * 14, GY - 4, 6 + Math.sin(S.t * 6 + i * 2) * 3 * w, 3.14, 6.28); c.fill(); } }
+    c.fillStyle = STEEL; c.fillRect(x0 - 6, GY - 3, x1 - x0 + 12, 7); c.fillStyle = DARK; for (i = x0 + 2; i < x1 - 4; i += 9) c.fillRect(i, GY - 1, 5, 3);
+  }
+  function grab(o, extra) { var k, n = {}; for (k in o) n[k] = o[k]; for (k in extra) n[k] = extra[k]; return n; }
+
   var SCENES = {
     toilet: {
       rx0: 195, rx1: 249, bubX: [300, 385],
@@ -149,7 +172,7 @@
         c.fillStyle = DARK; c.fill(this.basin);
         var level = 158 + 62 * ease(S.q / 1.6);
         c.save(); c.clip(this.basin); pool(c, S, 210, 360, level, 220, 0.9 - 0.3 * S.k); bubbles(c, S, level, 210); swirl(c, S, 285, level, 40);
-        if (S.q < 0.6) { c.fillStyle = 'rgba(225,205,120,' + 0.55 * (1 - ease(S.q / 0.6)) + ')'; [[244, 0], [300, 2], [332, 4]].forEach(function (g) { c.beginPath(); c.ellipse(g[0] + Math.sin(S.t + g[1]) * 4, level + 3, 13, 3, 0, 0, 6.3); c.fill(); }); } // grease film
+        if (S.q < 0.6 && !this.basinOnly) { c.fillStyle = 'rgba(225,205,120,' + 0.55 * (1 - ease(S.q / 0.6)) + ')'; [[244, 0], [300, 2], [332, 4]].forEach(function (g) { c.beginPath(); c.ellipse(g[0] + Math.sin(S.t + g[1]) * 4, level + 3, 13, 3, 0, 0, 6.3); c.fill(); }); } // grease film
         c.restore();
         c.strokeStyle = STEEL; c.lineWidth = 4; c.stroke(this.basin);
         c.fillStyle = POR2; c.fillRect(210, 143, 150, 5);
@@ -186,6 +209,148 @@
         sparkles(c, S, [[200, 150, 0], [370, 130, 1.7], [330, 60, 3.1], [200, 232, 4.4]]);
       }
     },
+    gully: { // outside the house: the overflow gully is spilling
+      rx0: 120, rx1: 174, outdoor: 1, cols: ['#cfc9b6', '#6f5a3c', '#8f8a78', '#5b4630', '#3a2a1c', '#b3ad9b', '#7a6a55'],
+      init: function () {},
+      draw: function (c, S) { house(c, 230, this.night); gully(c, S, 120, 174, 1); smell(c, S, 112, GY - 22, 34); sparkles(c, S, [[90, 220, 0], [200, 236, 1.7], [330, 80, 3.1], [460, 190, 4.4]]); }
+    },
+    roots: {
+      rx0: 60, rx1: 114, outdoor: 1, hair: 1, cols: ['#5b3d24', '#7a5632', '#3f2a18', '#8a6a44', '#4a3320', '#6b4a2c', '#2e1f12'],
+      init: function () {},
+      under: function (c, S) { // roots from the tree down into the pipe joint
+        var x = 191, i, tips = [-34, -12, 10, 34];
+        c.lineCap = 'round'; c.strokeStyle = '#5b3d24';
+        for (i = 0; i < tips.length; i++) { c.lineWidth = 6 - i % 2 * 2; c.beginPath(); c.moveTo(x + tips[i] * 0.25, FLOOR); c.bezierCurveTo(x + tips[i] * 0.2, FLOOR + 30, x + tips[i] * 1.3, FLOOR + 40, x + tips[i], TOP - 2); c.stroke(); }
+        c.lineWidth = 2.5; for (i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x - 30 + i * 15, FLOOR + 28 + i % 2 * 12); c.lineTo(x - 44 + i * 19, FLOOR + 46 + i % 3 * 6); c.stroke(); }
+      },
+      draw: function (c, S) {
+        var x = 191;
+        c.fillStyle = '#5b3d24'; c.beginPath(); c.moveTo(x - 13, GY + 2); c.lineTo(x - 8, 190); c.lineTo(x + 8, 190); c.lineTo(x + 13, GY + 2); c.closePath(); c.fill();
+        [[x - 46, 168, 44, '#245a3a'], [x + 44, 160, 48, '#245a3a'], [x, 122, 58, '#2d6e47'], [x - 20, 150, 36, '#3a8a5a'], [x + 26, 136, 30, '#3a8a5a']].forEach(function (b) { c.fillStyle = b[3]; c.beginPath(); c.arc(b[0], b[1], b[2], 0, 6.3); c.fill(); });
+        gully(c, S, 60, 114, 1); house(c, 300, 0);
+        sparkles(c, S, [[50, 226, 0], [130, 240, 1.7], [280, 70, 3.1], [520, 200, 4.4]]);
+      }
+    },
+    storm: {
+      rx0: 262, rx1: 298, outdoor: 1, rain: 1, cols: ['#5f7a2e', '#a8641f', '#7a5632', '#c98a2b', '#3f5a22', '#8a4a1c', '#4a3320'],
+      init: function () {},
+      draw: function (c, S) {
+        var w = 1 - ease(S.q / 0.7), i;
+        house(c, 62, 1);
+        if (w > 0) { c.fillStyle = S.W(0.75 * w); for (i = 0; i < 3; i++) c.fillRect(294 + i * 5, 174, 3, GY - 174 + Math.sin(S.t * 9 + i) * 3); // gutter overflowing
+          c.beginPath(); c.ellipse(310, GY + 1, 64 * w, 6 * w, 0, 0, 6.3); c.fill(); }
+        c.fillStyle = POR2; c.strokeStyle = SHADE; c.lineWidth = 2; c.fillRect(273, 176, 14, GY - 172); c.strokeRect(273, 176, 14, GY - 172); // downpipe
+        c.fillStyle = STEEL; rr(c, 252, 166, 46, 11, 3); c.fill();
+        sparkles(c, S, [[330, 210, 0], [230, 80, 1.7], [36, 200, 3.1], [380, 150, 4.4]]);
+      }
+    },
+    septic: {
+      rx0: 150, rx1: 186, outdoor: 1, cols: ['#6f5a3c', '#5b4630', '#8f8a78', '#3a2a1c', '#7a6a55', '#4a3826', '#b3ad9b'],
+      init: function () { var p = new Path2D(); p.rect(78, 326, 126, 136); this.tank = p; },
+      under: function (c, S) {
+        var level = 334 + 44 * ease(S.q / 1.8);
+        c.fillStyle = '#56665f'; rr(c, 68, 316, 146, 156, 8); c.fill(); c.fillStyle = DARK; c.fill(this.tank);
+        c.fillStyle = '#56665f'; c.fillRect(138, 300, 12, 20); c.fillRect(186, 300, 12, 20); c.fillStyle = DARK; c.fillRect(150, 300, 36, 30);  // access shaft
+        c.save(); c.clip(this.tank); c.fillStyle = 'rgba(104,98,60,0.9)'; c.fillRect(70, level, 150, 150); bubbles(c, S, level, 455);
+        c.fillStyle = 'rgba(60,45,25,0.55)'; c.fillRect(78, 436, 126, 30); c.restore();                                                       // sludge
+        if (S.q <= 0) { c.fillStyle = S.W(0.85); c.fillRect(150, 300, 36, 34); }
+        c.fillStyle = '#56665f'; c.fillRect(138, 326, 6, 70);                                                                                 // baffle
+        c.fillStyle = DARK; c.fillRect(203, TOP + 6, 14, PH - 12); c.fillStyle = S.W(0.5); c.fillRect(203, BOT - 22, 14, 16);
+      },
+      draw: function (c, S) {
+        var w = 1 - ease(S.q / 0.9);
+        if (w > 0) { c.fillStyle = S.W(0.7 * w); c.beginPath(); c.ellipse(168, GY + 1, 70 * w + 4, 5 * w + 1, 0, 0, 6.3); c.fill(); }      // soggy lawn
+        c.fillStyle = '#2d6e47'; rr(c, 140, GY - 5, 56, 9, 3); c.fill(); c.fillStyle = '#1d4a30'; c.fillRect(162, GY - 8, 12, 4);          // tank lid
+        house(c, 250, 0); smell(c, S, 134, GY - 16, 34); sparkles(c, S, [[100, 230, 0], [220, 236, 1.7], [350, 80, 3.1], [480, 196, 4.4]]);
+      }
+    },
+    shop: {
+      rx0: 50, rx1: 104, outdoor: 1, cols: ['#d8cf9a', '#c9b86a', '#e6dfb8', '#a8956a', '#8a7a4a', '#efe8c8', '#6f5a3c'],
+      init: function () {},
+      draw: function (c, S) {
+        var i, open = S.q > 1;
+        c.fillStyle = '#cfc9b8'; c.fillRect(150, 118, 280, GY - 118);
+        c.fillStyle = '#12281f'; c.fillRect(150, 118, 280, 34); c.fillStyle = '#c9a227'; c.font = '900 22px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; c.textAlign = 'center'; c.fillText('CAFE', 290, 143);
+        c.fillStyle = open ? '#3a3520' : '#1b2a26'; c.fillRect(170, 200, 136, 68); c.strokeStyle = SHADE; c.lineWidth = 3; c.strokeRect(170, 200, 136, 68);
+        if (open) { c.fillStyle = 'rgba(242,194,48,0.55)'; c.fillRect(172, 202, 132, 64); }
+        c.fillStyle = '#5b4630'; c.fillRect(332, 196, 70, GY - 196); c.fillStyle = open ? 'rgba(242,194,48,0.5)' : '#1b2a26'; c.fillRect(342, 206, 50, 46);
+        c.fillStyle = '#f3efdf'; rr(c, 344, 216, 46, 18, 3); c.fill(); c.fillStyle = open ? '#0a8f93' : '#c0392b'; c.font = '900 12px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; c.fillText(open ? 'OPEN' : 'CLOSED', 367, 229);
+        for (i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#f3efdf' : '#0a8f93'; c.beginPath(); c.moveTo(142 + i * 29.6, 154); c.lineTo(142 + (i + 1) * 29.6, 154); c.lineTo(130 + (i + 1) * 32, 188); c.lineTo(130 + i * 32, 188); c.closePath(); c.fill(); } // awning
+        gully(c, S, 50, 104, 1); smell(c, S, 44, GY - 22, 34); sparkles(c, S, [[120, 100, 0], [450, 110, 1.7], [30, 210, 3.1], [460, 230, 4.4]]);
+      }
+    },
+    van: { // the jetter on the job
+      rx0: 120, rx1: 174, outdoor: 1, cols: ['#d8cf9a', '#8f8a78', '#e6dfb8', '#6f5a3c', '#b3ad9b', '#5b4630', '#c9b86a'],
+      init: function () {},
+      draw: function (c, S) {
+        var jet = S.t > JET && S.q < 0, i;
+        gully(c, S, 120, 174, 0);
+        c.strokeStyle = jet ? '#f2d060' : '#c9a227'; c.lineWidth = jet ? 6 + Math.sin(S.t * 40) : 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(250, 250); c.bezierCurveTo(210, 250, 152, 232, 147, FLOOR + 4); c.stroke(); // jetter hose
+        c.fillStyle = '#e8e4d8'; c.strokeStyle = SHADE; c.lineWidth = 3; rr(c, 240, 176, 152, 96, 8); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(392, 204); c.lineTo(420, 204); c.quadraticCurveTo(446, 210, 450, 240); c.lineTo(450, 272); c.lineTo(392, 272); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = '#12303a'; c.beginPath(); c.moveTo(398, 212); c.lineTo(420, 212); c.quadraticCurveTo(436, 216, 440, 238); c.lineTo(398, 238); c.closePath(); c.fill();
+        c.fillStyle = '#0a8f93'; c.fillRect(242, 234, 148, 10);
+        c.strokeStyle = '#00c4c8'; c.lineWidth = 4; c.beginPath(); for (i = 0; i <= 80; i += 4) { if (i) c.lineTo(276 + i, 208 + Math.sin(i * 0.16) * 7); else c.moveTo(276, 208); } c.stroke(); // serpent wave on the side
+        c.fillStyle = '#04231f'; c.beginPath(); c.arc(250, 250, 15, 0, 6.3); c.fill(); c.strokeStyle = '#c9a227'; c.lineWidth = 4; c.beginPath(); c.arc(250, 250, 9, S.t * (jet ? 8 : 0), S.t * (jet ? 8 : 0) + 5); c.stroke(); // hose reel
+        [290, 410].forEach(function (x) { c.fillStyle = '#11181a'; c.beginPath(); c.arc(x, GY - 16, 18, 0, 6.3); c.fill(); c.fillStyle = STEEL; c.beginPath(); c.arc(x, GY - 16, 7, 0, 6.3); c.fill(); });
+        sparkles(c, S, [[90, 230, 0], [200, 150, 1.7], [330, 120, 3.1], [480, 216, 4.4]]);
+      }
+    },
+    cam: { // CCTV inspection: the monitor shows what the serpent sees
+      rx0: 120, rx1: 174, outdoor: 1, mode: 'cam', tag: 'HD CAMERA', cols: [],
+      init: function () {},
+      draw: function (c, S) {
+        var i, f, cx = 330, cy = 186, found = S.t > 1.5;
+        gully(c, S, 120, 174, 0);
+        c.strokeStyle = '#c9a227'; c.lineWidth = 4; c.lineCap = 'round'; c.beginPath(); c.moveTo(300, 258); c.bezierCurveTo(240, 300, 160, 230, 147, FLOOR + 4); c.stroke();
+        c.strokeStyle = STEEL; c.lineWidth = 5; c.beginPath(); c.moveTo(316, 254); c.lineTo(292, GY); c.moveTo(344, 254); c.lineTo(368, GY); c.stroke();
+        c.fillStyle = '#1d2a24'; c.strokeStyle = STEEL; c.lineWidth = 4; rr(c, 236, 110, 188, 148, 10); c.fill(); c.stroke();
+        c.save(); rr(c, 246, 120, 168, 128, 5); c.clip(); c.fillStyle = '#04120f'; c.fillRect(240, 114, 180, 140);
+        for (i = 0; i < 5; i++) { f = ((S.t * 0.5 + i / 5) % 1); c.strokeStyle = 'rgba(120,200,160,' + (0.15 + 0.5 * f) + ')'; c.lineWidth = 1 + f * 5; c.beginPath(); c.arc(cx, cy, 8 + f * f * 95, 0, 6.3); c.stroke(); }
+        if (found && this.noRoots) { c.strokeStyle = '#ffc857'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx - 12, cy - 66); c.lineTo(cx + 4, cy - 46); c.lineTo(cx - 8, cy - 32); c.lineTo(cx + 10, cy - 14); c.stroke(); }
+        else if (found) { c.strokeStyle = '#8a6a44'; c.lineWidth = 3; for (i = 0; i < 5; i++) { c.beginPath(); c.moveTo(cx - 30 + i * 15, cy - 62); c.quadraticCurveTo(cx - 22 + i * 12, cy - 30, cx - 26 + i * 13 + Math.sin(S.t * 2 + i) * 4, cy - 12 + i % 2 * 10); c.stroke(); } }
+        c.restore();
+        c.fillStyle = (S.t * 2 % 2 < 1) ? '#ff5a4a' : '#5a1a14'; c.beginPath(); c.arc(260, 134, 4, 0, 6.3); c.fill();
+        c.fillStyle = '#e8ede9'; c.font = '700 11px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; c.textAlign = 'left'; c.fillText('REC', 268, 138);
+        if (S.q > 0) tagBox(c, cx, 216, this.noRoots ? 'CRACKED PIPE FOUND' : 'TREE ROOTS FOUND', '#ffc857');
+      }
+    },
+    smoke: {
+      rx0: 120, rx1: 174, outdoor: 1, mode: 'smoke', tag: 'SMOKE TEST', cols: [],
+      init: function () {},
+      draw: function (c, S) {
+        gully(c, S, 120, 174, 0);
+        c.strokeStyle = '#8f8a78'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.moveTo(96, GY - 30); c.bezierCurveTo(130, GY - 60, 147, GY - 30, 147, FLOOR + 4); c.stroke();
+        c.fillStyle = '#c9a227'; rr(c, 34, GY - 48, 66, 48, 6); c.fill(); c.fillStyle = '#04231f'; c.beginPath(); c.arc(67, GY - 24, 15, 0, 6.3); c.fill();
+        c.strokeStyle = '#c9a227'; c.lineWidth = 3; c.beginPath(); c.arc(67, GY - 24, 9, S.t * 7, S.t * 7 + 2); c.stroke(); c.beginPath(); c.arc(67, GY - 24, 9, S.t * 7 + 3.14, S.t * 7 + 5.14); c.stroke();
+        house(c, 320, 1);
+      }
+    },
+    locate: {
+      rx0: 60, rx1: 114, outdoor: 1, mode: 'locate', tag: 'LOCATING', cols: [],
+      init: function () {},
+      draw: function (c, S) {
+        var x, hx = S.hx;
+        c.fillStyle = 'rgba(207,201,184,0.55)'; for (x = 12; x < DW; x += 26) { c.beginPath(); c.moveTo(x, GY); c.lineTo(x, 248); c.lineTo(x + 7, 238); c.lineTo(x + 14, 248); c.lineTo(x + 14, GY); c.closePath(); c.fill(); }
+        c.fillRect(0, 258, DW, 5); c.fillRect(0, 278, DW, 5);
+        gully(c, S, 60, 114, 0);
+        // the locator wand follows the signal
+        c.strokeStyle = STEEL; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx + 34, GY - 104); c.lineTo(hx, GY - 20); c.stroke();
+        c.strokeStyle = '#c9a227'; c.lineWidth = 5; c.beginPath(); c.ellipse(hx, GY - 14, 17, 6, 0, 0, 6.3); c.stroke();
+        c.fillStyle = '#1d2a24'; c.strokeStyle = STEEL; c.lineWidth = 2; rr(c, hx + 18, GY - 128, 38, 26, 4); c.fill(); c.stroke();
+        c.fillStyle = S.q > 0 || (S.t * 5 % 2 < 1) ? '#00e5ea' : '#0a5a5c'; c.fillRect(hx + 24, GY - 112, 5, 5); c.fillRect(hx + 32, GY - 116, 5, 9); c.fillRect(hx + 40, GY - 121, 5, 14);
+      }
+    },
+    reline: {
+      rx0: 120, rx1: 174, outdoor: 1, mode: 'reline', tag: 'RELINING', cols: [],
+      init: function () {},
+      draw: function (c, S) {
+        gully(c, S, 120, 174, 0); house(c, 230, 1);
+        c.strokeStyle = STEEL; c.lineWidth = 5; c.beginPath(); c.moveTo(505, GY); c.lineTo(505, GY - 70); c.stroke();
+        c.fillStyle = '#04231f'; c.strokeStyle = '#00e5ea'; c.lineWidth = 2; rr(c, 448, GY - 100, 114, 34, 5); c.fill(); c.stroke();
+        c.fillStyle = '#00e5ea'; c.font = '900 16px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; c.textAlign = 'center'; c.fillText('NO DIGGING', 505, GY - 77);
+      }
+    },
     bath: {
       rx0: 152, rx1: 188, bubX: [190, 400], hair: 1,
       cols: ['#3a2a1c', '#cfc9b6', '#5b4630', '#e2ddcc', '#8f8a78', '#4a3826', '#b3ad9b'],
@@ -216,11 +381,16 @@
     }
   };
 
+  SCENES.basin = grab(SCENES.sink, { hair: 1, basinOnly: 1, cols: ['#3a2a1c', '#cfc9b6', '#5b4630', '#e2ddcc', '#8f8a78', '#4a3826', '#b3ad9b'] });
+  SCENES.night = grab(SCENES.gully, { night: 1 });
+  SCENES.slab = grab(SCENES.cam, { noRoots: 1 });
+
   function Scene(band) {
-    var cv = band.querySelector('canvas'), ctx = cv.getContext('2d'), F = SCENES[band.getAttribute('data-scene')] || SCENES.toilet;
+    var cv = band.querySelector('canvas'), ctx = cv.getContext('2d'), F = SCENES[band.getAttribute('data-scene')] || SCENES.toilet, M = F.mode || 'jet', TAG = F.tag || '5000 PSI';
     var rx0 = F.rx0, rx1 = F.rx1, CX0 = rx1 + 47, CX1 = rx1 + 107, STOP = CX1 + PH * 2.1;
     var G = { ctx: ctx, mid: PY, ph: PH, u: PH / 60 }, S = { t: 0, q: -HIT, k: 0, bub: [], W: null };
-    var clog = [], specks = [], streaks = [], last = 0, raf = 0, seen = false, i, wr, wg, wb;
+    var clog = [], specks = [], streaks = [], stars = [], rain = [], last = 0, raf = 0, seen = false, i, wr, wg, wb, FX = (CX0 + CX1) / 2;
+    var CRACKS = M === 'reline' ? [[CX0 - 10, 0], [CX0 + 38, 1], [CX1 + 6, 0], [CX1 + 64, 1], [CX1 + 118, 0]] : M === 'cam' || M === 'smoke' ? [[FX, 0]] : [];
     F.init();
     S.W = function (a) { return 'rgba(' + wr + ',' + wg + ',' + wb + ',' + a + ')'; };
     var drain = new Path2D(); drain.moveTo(rx0, FLOOR); drain.lineTo(rx1, FLOOR); drain.lineTo(rx1, TOP - 3); drain.quadraticCurveTo(rx1, TOP, rx1 + 15, TOP); drain.lineTo(DW + 30, TOP); drain.lineTo(DW + 30, BOT); drain.lineTo(rx0 + 67, BOT); drain.quadraticCurveTo(rx0, BOT, rx0, TOP - 3); drain.closePath();
@@ -229,36 +399,48 @@
       cv.width = Math.round(w * d); cv.height = Math.round(w * DH / DW * d); ctx.setTransform(d * sc, 0, 0, d * sc, 0, 0);
     }
     function build() {
-      clog = []; for (i = 0; i < 46; i++) clog.push({ x: rnd(CX0, CX1), y: rnd(TOP + 8, BOT - 8), r: rnd(7, 17), c: F.cols[i % F.cols.length], vx: rnd(220, 640), vy: rnd(-130, 130), sp: rnd(-5, 5) });
+      clog = []; for (i = 0; i < (M === 'jet' ? 46 : 0); i++) clog.push({ x: rnd(CX0, CX1), y: rnd(TOP + 8, BOT - 8), r: rnd(7, 17), c: F.cols[i % F.cols.length], vx: rnd(220, 640), vy: rnd(-130, 130), sp: rnd(-5, 5) });
       specks = []; for (i = 0; i < 70; i++) specks.push({ x: rnd(0, DW), y: rnd(FLOOR + 10, DH), r: rnd(0.8, 2.2) });
       streaks = []; for (i = 0; i < 22; i++) streaks.push({ x: rnd(0, DW), y: rnd(0.6, 0.92), l: rnd(18, 60), v: rnd(260, 480), a: rnd(0.2, 0.55) });
-      S.bub = []; for (i = 0; i < 7; i++) S.bub.push({ x: rnd(F.bubX[0], F.bubX[1]), ph: rnd(0, 1), sp: rnd(0.35, 0.8), r: rnd(2, 4.5) });
+      stars = []; for (i = 0; i < 46; i++) stars.push({ x: rnd(0, DW), y: rnd(6, FLOOR - 70), r: rnd(0.5, 1.5), p: rnd(0, 6) });
+      rain = []; for (i = 0; i < 54; i++) rain.push({ x: rnd(0, DW + 60), ph: rnd(0, 1), sp: rnd(1.5, 2.2) });
+      var bx = F.bubX || (F.tank ? [86, 196] : [0, 0]);
+      S.bub = []; for (i = 0; i < 7; i++) S.bub.push({ x: rnd(bx[0], bx[1]), ph: rnd(0, 1), sp: rnd(0.35, 0.8), r: rnd(2, 4.5) });
       S.t = 0;
     }
     function headX(t) { // swim up the drain towards the blockage, rear back, blast, then ride out with the flush
       var back = STOP + 16, q;
+      if (M === 'locate') return DW + 60 - (DW + 60 - STOP) * ease((t - 0.2) / (HIT - 0.2));
       if (t < 1.4) return DW + 60 - (DW + 60 - STOP) * ease((t - 0.2) / 1.2);
+      if (M === 'cam' || M === 'smoke') return STOP + Math.sin(t * 1.5) * 3;
       if (t < JET) return STOP + 16 * ease((t - 1.4) / (JET - 1.4));
       if (t < HIT) return back + Math.sin(t * 90) * 0.8;
       q = t - HIT - 0.35; return q < 0 ? back : back + q * q * 520 + q * 120;
     }
     function draw(dt) {
-      var t = S.t, q = t - HIT, k = ease(q / 1.0), p, x, y;
+      var t = S.t, q = t - HIT, k = M === 'jet' ? ease(q / 1.0) : 1, p, x, y, f;
       S.q = q; S.k = k; wr = mix(104, 0, k); wg = mix(98, 196, k); wb = mix(60, 200, k);
       ctx.clearRect(0, 0, DW, DH); ctx.save();
-      if (q > 0 && q < 0.35 && !still) ctx.translate(rnd(-3, 3) * (1 - q / 0.35), rnd(-3, 3) * (1 - q / 0.35));
+      if (M === 'jet' && q > 0 && q < 0.35 && !still) ctx.translate(rnd(-3, 3) * (1 - q / 0.35), rnd(-3, 3) * (1 - q / 0.35));
       // wall, floor and the ground underneath
-      ctx.fillStyle = '#0d2118'; ctx.fillRect(-10, -10, DW + 20, FLOOR + 10);
-      ctx.strokeStyle = 'rgba(0,196,200,0.07)'; ctx.lineWidth = 1;
-      for (x = 30; x < DW; x += 62) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR); ctx.stroke(); }
-      for (y = 52; y < FLOOR; y += 62) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(DW, y); ctx.stroke(); }
+      ctx.fillStyle = F.outdoor ? '#0a1d1f' : '#0d2118'; ctx.fillRect(-10, -10, DW + 20, FLOOR + 10);
+      if (F.outdoor) { // night sky
+        for (i = 0; i < stars.length; i++) { p = stars[i]; ctx.fillStyle = 'rgba(210,240,230,' + (0.25 + 0.3 * Math.sin(t * 1.5 + p.p)) + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); }
+        if (F.night) { ctx.fillStyle = '#f3efdf'; ctx.beginPath(); ctx.arc(96, 64, 22, 0, 6.3); ctx.fill(); ctx.fillStyle = '#0a1d1f'; ctx.beginPath(); ctx.arc(106, 58, 19, 0, 6.3); ctx.fill(); }
+        if (F.rain) { ctx.strokeStyle = 'rgba(150,220,230,0.4)'; ctx.lineWidth = 1.5; for (i = 0; i < rain.length; i++) { p = rain[i]; f = (t * p.sp + p.ph) % 1; ctx.beginPath(); ctx.moveTo(p.x - f * 50, f * FLOOR); ctx.lineTo(p.x - f * 50 - 4, f * FLOOR + 14); ctx.stroke(); } }
+      } else {
+        ctx.strokeStyle = 'rgba(0,196,200,0.07)'; ctx.lineWidth = 1;
+        for (x = 30; x < DW; x += 62) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR); ctx.stroke(); }
+        for (y = 52; y < FLOOR; y += 62) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(DW, y); ctx.stroke(); }
+      }
       ctx.fillStyle = '#060d0a'; ctx.fillRect(-10, FLOOR, DW + 20, DH - FLOOR + 10);
       ctx.fillStyle = 'rgba(120,150,125,0.18)'; for (i = 0; i < specks.length; i++) { p = specks[i]; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.3); ctx.fill(); }
-      ctx.fillStyle = '#243b30'; ctx.fillRect(-10, FLOOR - 3, DW + 20, 7);
+      ctx.fillStyle = F.outdoor ? '#1f4a30' : '#243b30'; ctx.fillRect(-10, F.outdoor ? GY : FLOOR - 3, DW + 20, F.outdoor ? 10 : 7);
       // ---- the drain under the floor ----
       ctx.fillStyle = '#040b08'; ctx.fill(drain);
       ctx.save(); ctx.clip(drain);
-      if (q <= 0) { ctx.fillStyle = S.W(0.8); ctx.fillRect(rx0 - 15, FLOOR, CX0 + 20 - rx0 + 15, 200); } // backed up behind the blockage
+      if (M !== 'jet') { ctx.fillStyle = 'rgba(0,196,200,0.4)'; ctx.beginPath(); ctx.moveTo(rx0, BOT); for (x = rx0; x <= DW + 30; x += 10) ctx.lineTo(x, BOT - 10 + Math.sin(x * 0.03 + t * 3) * 1.6); ctx.lineTo(DW + 30, BOT); ctx.closePath(); ctx.fill(); }
+      else if (q <= 0) { ctx.fillStyle = S.W(0.8); ctx.fillRect(rx0 - 15, FLOOR, CX0 + 20 - rx0 + 15, 200); } // backed up behind the blockage
       else {
         var front = CX0 + q * 1150, lvl = PY + PH * (0.5 - 0.55 * (1 - 0.55 * ease((q - 1.6) / 1.4))), xe = Math.min(front, DW + 30);
         ctx.fillStyle = S.W(0.55); ctx.beginPath(); ctx.moveTo(rx0 + 5, BOT);
@@ -269,8 +451,9 @@
         for (i = 0; i < streaks.length; i++) { p = streaks[i]; p.x += p.v * dt; if (p.x > DW + 60) p.x = rx1; if (p.x > front || p.x < rx1) continue;
           y = TOP + PH * p.y; if (y < lvl + 3) continue; ctx.strokeStyle = 'rgba(200,250,252,' + p.a + ')'; ctx.beginPath(); ctx.moveTo(p.x, y); ctx.lineTo(p.x - p.l, y); ctx.stroke(); }
       }
-      var hx = headX(t), jetting = t > JET && q < 0, jig = jetting ? 0.6 + 2.4 * (t - JET) / (HIT - JET) : 0, fade = q > 0 ? Math.max(0, 1 - q / 1.2) : 1;
-      if (fade > 0) { // the blockage
+      var hx = headX(t), busy = t > JET && q < 0, jetting = busy && M === 'jet', jig = jetting ? 0.6 + 2.4 * (t - JET) / (HIT - JET) : 0, fade = q > 0 ? Math.max(0, 1 - q / 1.2) : 1;
+      S.hx = hx;
+      if (fade > 0 && clog.length) { // the blockage
         ctx.globalAlpha = fade;
         for (i = 0; i < clog.length; i++) { p = clog[i]; x = p.x + rnd(-jig, jig); y = p.y + rnd(-jig, jig);
           if (q > 0) { x = p.x + p.vx * q; y = Math.max(TOP + p.r * 0.5, Math.min(BOT - p.r * 0.5, p.y + p.vy * q)); }
@@ -278,10 +461,10 @@
           else { ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(x, y, p.r, p.r * 0.72, q > 0 ? p.sp * q : p.sp, 0, 6.3); ctx.fill(); } }
         ctx.globalAlpha = 1;
       }
-      if (q > 0 && q < 0.5) { ctx.strokeStyle = 'rgba(0,229,234,' + (1 - q / 0.5) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse((CX0 + CX1) / 2, PY, PH * (0.4 + q * 2.6), PH * (0.4 + q * 1.1), 0, 0, 6.3); ctx.stroke(); }
+      if (M === 'jet' && q > 0 && q < 0.5) { ctx.strokeStyle = 'rgba(0,229,234,' + (1 - q / 0.5) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse((CX0 + CX1) / 2, PY, PH * (0.4 + q * 2.6), PH * (0.4 + q * 1.1), 0, 0, 6.3); ctx.stroke(); }
       // the serpent faces left here, so draw it mirrored
       ctx.save(); ctx.translate(DW, 0); ctx.scale(-1, 1);
-      var jaw = jetting ? 1 : ease((t - 1.3) / 0.3) * (q < 0 ? 0.5 : 1 - ease(q / 0.4));
+      var jaw = jetting ? 1 : M === 'jet' ? ease((t - 1.3) / 0.3) * (q < 0 ? 0.5 : 1 - ease(q / 0.4)) : M === 'smoke' && t > JET ? 0.8 : 0.25;
       var m = serpent(G, DW - hx, t, jetting ? 0.05 : 0.12, jaw);
       if (jetting) { // 5000 PSI jet into the blockage
         var x2 = DW - (CX1 + 2), on = ease((t - JET) / 0.12), reach = m[0] + (x2 - m[0]) * on, sp = PH * 0.17, g;
@@ -291,16 +474,49 @@
         for (i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(m[0], m[1]); ctx.lineTo(reach, PY + rnd(-sp, sp) * 0.8); ctx.stroke(); }
         if (on >= 1) for (i = 0; i < 16; i++) { var a = rnd(1.9, 4.4), r = rnd(4, 26); ctx.fillStyle = 'rgba(200,250,252,' + rnd(0.4, 0.95) + ')'; ctx.beginPath(); ctx.arc(x2 + Math.cos(a) * r, PY + Math.sin(a) * r * 0.9, rnd(0.8, 2.6), 0, 6.3); ctx.fill(); }
       }
-      ctx.restore(); ctx.restore();
+      if (M === 'cam' && t > 1.1) { // camera light
+        var lx = DW - FX + 30, lg = ctx.createLinearGradient(m[0], 0, lx, 0); lg.addColorStop(0, 'rgba(255,244,190,0.75)'); lg.addColorStop(1, 'rgba(255,244,190,0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(m[0], m[1] - 2); ctx.lineTo(lx, TOP + 2); ctx.lineTo(lx, BOT - 2); ctx.lineTo(m[0], m[1] + 2); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      if (M === 'smoke' && t > JET) for (i = 0; i < 16; i++) { // smoke pushed up the line
+        f = (t * 0.55 + i / 16) % 1; x = (DW - m[0]) - f * ((DW - m[0]) - rx0 - 10); if ((t - JET) * 0.55 < f) continue;
+        ctx.fillStyle = 'rgba(215,222,218,' + 0.34 * (1 - f * 0.6) + ')'; ctx.beginPath(); ctx.arc(x, PY + Math.sin(i * 2.3 + t) * PH * 0.22, 9 + f * 16, 0, 6.3); ctx.fill(); }
+      ctx.restore();
       ctx.strokeStyle = '#2d6e47'; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.stroke(drain); // pipe wall
       ctx.strokeStyle = 'rgba(160,230,190,0.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx1 + 17, TOP - 4); ctx.lineTo(DW, TOP - 4); ctx.stroke();
       ctx.fillStyle = '#060d0a'; ctx.fillRect(rx0 + 1, FLOOR - 8, rx1 - rx0 - 2, 12); // open top where the fixture connects
-      if (jetting && t > JET + 0.12) { // pressure tag in the ground above the jet
-        x = (hx - 40 + CX1) / 2; ctx.font = '900 15px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; ctx.textAlign = 'center';
-        var tw = ctx.measureText('5000 PSI').width + 14; ctx.fillStyle = '#04231f'; ctx.strokeStyle = '#00e5ea'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(x - tw / 2, TOP - 34, tw, 22); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#00e5ea'; ctx.fillText('5000 PSI', x, TOP - 18);
+      var gone = M === 'reline' ? ease(q / 0.45) : 0;
+      for (i = 0; i < CRACKS.length; i++) { // damage in the pipe wall
+        x = CRACKS[i][0]; y = CRACKS[i][1] ? BOT - 7 : TOP - 7; ctx.globalAlpha = 1 - gone; ctx.strokeStyle = '#040b08'; ctx.lineWidth = 3.5; ctx.lineJoin = 'miter';
+        ctx.beginPath(); ctx.moveTo(x - 7, y - 2); ctx.lineTo(x + 2, y + 4); ctx.lineTo(x - 4, y + 8); ctx.lineTo(x + 6, y + 15); ctx.stroke();
+        if (M === 'cam' && !F.noRoots) { ctx.strokeStyle = '#7a5632'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; for (f = -2; f <= 2; f++) { ctx.beginPath(); ctx.moveTo(x + f * 3, TOP - 30); ctx.quadraticCurveTo(x + f * 9, TOP, x + f * 7 + Math.sin(t * 2 + f) * 2, TOP + 16 + (f & 1) * 12); ctx.stroke(); } }
+        ctx.globalAlpha = 1; }
+      if (M === 'reline' && q > 0) { // the new liner sits inside the old pipe
+        x = Math.min(Math.max(hx - 14, CX1 + 130), DW + 30); ctx.strokeStyle = 'rgba(0,229,234,' + gone + ')'; ctx.lineWidth = 6; ctx.lineCap = 'butt'; ctx.shadowColor = '#00e5ea'; ctx.shadowBlur = 10 * (1 - ease((q - 0.3) / 1.2)) + 3;
+        ctx.beginPath(); ctx.moveTo(rx1 + 16, TOP + 4); ctx.lineTo(x, TOP + 4); ctx.moveTo(rx1 - 20, BOT - 4); ctx.lineTo(x, BOT - 4); ctx.stroke(); ctx.shadowBlur = 0; }
+      if (busy && t > JET + 0.12) { // tag in the ground above the action
+        x = M === 'locate' ? hx : (hx - 40 + CX1) / 2; ctx.font = '900 15px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; ctx.textAlign = 'center';
+        tagBox(ctx, x, TOP - 34, TAG, '#00e5ea');
       }
+      if (M === 'locate' && t > 0.5 && q < 0) for (i = 0; i < 3; i++) { f = (t * 0.9 + i / 3) % 1; ctx.strokeStyle = 'rgba(0,229,234,' + 0.7 * (1 - f) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(hx, TOP, 10 + f * 70, 3.9, 5.52); ctx.stroke(); } // signal
+      if (F.under) F.under(ctx, S);
       F.draw(ctx, S);
+      if (q > 0) { // what the job found
+        f = ease(q / 0.4);
+        if (M === 'cam') { ctx.strokeStyle = '#ffc857'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(FX, TOP + 4, 26 + Math.sin(t * 6) * 3, 0, 6.3); ctx.stroke(); tagBox(ctx, FX, BOT + 12, 'FAULT FOUND', '#ffc857'); }
+        if (M === 'smoke') {
+          for (i = 0; i < 12; i++) { var g2 = (t * 0.4 + i / 12) % 1; if (q * 0.4 < g2) continue; ctx.fillStyle = 'rgba(215,222,218,' + 0.42 * (1 - g2) + ')'; ctx.beginPath(); ctx.arc(FX + Math.sin(g2 * 7 + i) * 12 * g2, TOP - g2 * (TOP - FLOOR + 130), 6 + g2 * 20, 0, 6.3); ctx.fill(); }
+          if (q > 0.9) tagBox(ctx, FX, BOT + 12, 'LEAK FOUND', '#ffc857');
+        }
+        if (M === 'locate') {
+          ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(0,229,234,' + f + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hx, TOP); ctx.lineTo(hx, GY); ctx.stroke(); ctx.setLineDash([]);
+          ctx.strokeStyle = STEEL; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(hx - 40, GY + 2); ctx.lineTo(hx - 40, GY - 52 * f); ctx.stroke();
+          ctx.fillStyle = '#ffc857'; ctx.beginPath(); ctx.moveTo(hx - 40, GY - 52 * f); ctx.lineTo(hx - 40 - 30 * f, GY - 43 * f); ctx.lineTo(hx - 40, GY - 34 * f); ctx.closePath(); ctx.fill();
+          tagBox(ctx, hx + 86, TOP - 44, 'PIPE LOCATED', '#ffc857');
+        }
+        if (M === 'reline' && q > 0.5) tagBox(ctx, CX1 + 40, BOT + 12, 'NEW PIPE INSIDE THE OLD', '#00e5ea');
+      }
       ctx.restore();
       band.classList.toggle('ts-cleared', q > 1.0);
     }
