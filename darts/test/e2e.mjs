@@ -43,9 +43,9 @@ const throwAt = async (n, m) => {
   await page.mouse.click(pt[0], pt[1]);
   await page.waitForFunction(b => document.querySelectorAll('.chip.set').length === b + 1, before, { timeout: 5000 });
 };
-await throwAt(20, 3); await throwAt(20, 3); await throwAt(20, 3);
-assert.deepEqual((await page.locator('.chip.set').allTextContents()).map(t => t.replace('?', '')), ['T20', 'T20', 'T20']);
-assert.equal(await page.locator('.pc.on .pm').textContent(), '321');
+await throwAt(20, 3); await throwAt(19, 3); await throwAt(18, 3); // spread out so the darts don't hide each other
+assert.deepEqual((await page.locator('.chip.set').allTextContents()).map(t => t.replace('?', '')), ['T20', 'T19', 'T18']);
+assert.equal(await page.locator('.pc.on .pm').textContent(), String(501 - 171));
 await shot('3-180');
 await page.click('#simPull');
 await page.waitForFunction(() => document.querySelectorAll('.chip.set').length === 0, null, { timeout: 6000 });

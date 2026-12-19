@@ -1,5 +1,5 @@
 // Offline support: serve from cache, refresh the cache in the background.
-const CACHE = 'neon-oche-v1';
+const CACHE = 'neon-oche-v2';
 const FILES = ['./', 'index.html', 'style.css', 'icon.svg', 'manifest.webmanifest', 'js/app.js', 'js/board.js', 'js/games.js', 'js/vision.js', 'js/sim.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

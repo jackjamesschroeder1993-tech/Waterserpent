@@ -148,7 +148,54 @@ async function openCamera() {
   await video.play();
   const k = 960 / Math.max(video.videoWidth, video.videoHeight);
   const w = Math.round(video.videoWidth * k), h = Math.round(video.videoHeight * k);
-  return { w, h, draw: ctx => ctx.drawImage(video, 0, 0, w, h), stop: () => stream.getTracks().forEach(t => t.stop()) };
+  const track = stream.getVideoTracks()[0];
+  let caps = {};
+  try { caps = track.getCapabilities?.() || {}; } catch { /* not supported */ }
+  const apply = c => track.applyConstraints({ advanced: [c] }).catch(() => {});
+  const modes = caps.focusMode || [];
+  const hwMin = caps.zoom?.min || 1, hwMax = caps.zoom?.max > hwMin ? caps.zoom.max / hwMin : 1;
+  // Zoom is the lens/sensor zoom where the phone offers it (sharper), then a
+  // crop of the video on top. (cx, cy) is the centre of that crop.
+  const cam = {
+    w, h, zoom: 1, hw: 1, d: 1, cx: 0.5, cy: 0.5,
+    maxZoom: Math.min(8, Math.max(3, hwMax * 2)),
+    focus: modes.includes('continuous') ? 'auto' : modes.length ? 'fixed' : 'phone',
+    draw(ctx) {
+      const vw = video.videoWidth, vh = video.videoHeight, d = cam.d;
+      ctx.drawImage(video, (cam.cx - 0.5 / d) * vw, (cam.cy - 0.5 / d) * vh, vw / d, vh / d, 0, 0, w, h);
+    },
+    // The part of the un-zoomed picture now in view: left, top and size, 0..1.
+    rect() {
+      const s = 1 / (cam.hw * cam.d);
+      return { s, x: 0.5 + (cam.cx - 0.5) / cam.hw - s / 2, y: 0.5 + (cam.cy - 0.5) / cam.hw - s / 2 };
+    },
+    clamp() {
+      const m = 0.5 / cam.d;
+      cam.cx = Math.min(1 - m, Math.max(m, cam.cx)); cam.cy = Math.min(1 - m, Math.max(m, cam.cy));
+    },
+    setZoom(z) {
+      cam.zoom = Math.min(cam.maxZoom, Math.max(1, z));
+      const hw = Math.min(cam.zoom, hwMax);
+      if (hwMax > 1 && hw !== cam.hw) apply({ zoom: hw * hwMin });
+      cam.hw = hw; cam.d = cam.zoom / hw; cam.clamp();
+    },
+    pan(dx, dy) { cam.cx -= dx / (w * cam.d); cam.cy -= dy / (h * cam.d); cam.clamp(); },
+    autoFocus() { if (cam.focus !== 'phone' && modes.includes('continuous')) apply({ focusMode: 'continuous' }); },
+    // Hold the focus still during play so refocusing isn't mistaken for a dart.
+    lockFocus() { if (modes.includes('continuous') && modes.includes('manual')) apply({ focusMode: 'manual' }); },
+    stop: () => stream.getTracks().forEach(t => t.stop()),
+  };
+  cam.autoFocus();
+  return cam;
+}
+// Change zoom or pan while keeping the calibration dots on the same spots of the board.
+function reframe(change) {
+  const a = src.rect();
+  change();
+  const b = src.rect();
+  cal = cal.map(([x, y]) => [((a.x + x / src.w * a.s) - b.x) / b.s * src.w, ((a.y + y / src.h * a.s) - b.y) / b.s * src.h]);
+  $('#zoomVal').textContent = src.zoom.toFixed(1) + '×';
+  $('#zoom').value = src.zoom;
 }
 function simSource() {
   const sim = new SimCamera(960, 540);
@@ -190,11 +237,16 @@ async function launch() {
     return;
   }
   const saved = store.get('cal', null);
-  cal = saved && Math.abs(saved.a - src.w / src.h) < 0.01 ? saved.p.map(([x, y]) => [x * src.w, y * src.h]) : defaultCal();
+  const ok = saved && Math.abs(saved.a - src.w / src.h) < 0.01;
+  if (ok && saved.z) { src.setZoom(saved.z[0]); src.cx = saved.z[1]; src.cy = saved.z[2]; src.clamp(); }
+  cal = ok ? saved.p.map(([x, y]) => [x * src.w, y * src.h]) : defaultCal();
+  $('#zoom').max = src.maxZoom; $('#zoom').value = src.zoom; $('#zoomVal').textContent = src.zoom.toFixed(1) + '×';
+  $('#focusNote').textContent = { auto: 'Autofocus is on. It locks when the game starts so refocusing can’t be mistaken for a dart.', fixed: 'This camera has a fixed focus.', phone: 'This browser keeps focus under the phone’s own control (it still autofocuses, the app just can’t lock it).' }[src.focus];
   $('#calibView').append(view); view.style.maxWidth = '';
   show('calib');
 }
 $('#calReset').onclick = () => { cal = defaultCal(); };
+$('#zoom').oninput = e => reframe(() => src.setZoom(+e.target.value));
 $('#calAuto').onclick = () => {
   src.draw(fctx);
   const better = refineCalibration(fctx.getImageData(0, 0, src.w, src.h).data, src.w, src.h, cal, CAL_POINTS);
@@ -204,7 +256,8 @@ $('#calAuto').onclick = () => {
 $('#calDone').onclick = () => {
   const H = solveH(CAL_POINTS, cal);
   if (!H) { toast('Those dots don’t make a board — spread them out'); return; }
-  store.set('cal', { a: src.w / src.h, p: cal.map(([x, y]) => [x / src.w, y / src.h]) });
+  store.set('cal', { a: src.w / src.h, p: cal.map(([x, y]) => [x / src.w, y / src.h]), z: [src.zoom, src.cx, src.cy] });
+  src.lockFocus?.();
   det.setH(H);
   enterGame();
 };
@@ -218,7 +271,9 @@ ov.addEventListener('pointerdown', e => {
   if (phase === 'calib') {
     let best = 0;
     cal.forEach((c, i) => { if (Math.hypot(c[0] - p[0], c[1] - p[1]) < Math.hypot(cal[best][0] - p[0], cal[best][1] - p[1])) best = i; });
-    drag = best; lastPt = p; ov.setPointerCapture(e.pointerId);
+    // Touching away from every dot drags the zoomed picture around instead.
+    drag = Math.hypot(cal[best][0] - p[0], cal[best][1] - p[1]) > 0.12 * ov.width && src.zoom > 1 ? 9 : best;
+    lastPt = p; ov.setPointerCapture(e.pointerId);
   } else if (phase === 'game' && src?.sim && ses && !ses.state.over) {
     src.sim.throwAt(...src.sim.toBoard(p[0], p[1]));
   }
@@ -227,7 +282,8 @@ ov.addEventListener('pointermove', e => {
   if (drag < 0) return;
   const p = evPos(e);
   // Move the dot by the finger's travel so the finger never has to cover it.
-  cal[drag] = [cal[drag][0] + p[0] - lastPt[0], cal[drag][1] + p[1] - lastPt[1]];
+  if (drag === 9) reframe(() => src.pan(p[0] - lastPt[0], p[1] - lastPt[1]));
+  else cal[drag] = [cal[drag][0] + p[0] - lastPt[0], cal[drag][1] + p[1] - lastPt[1]];
   lastPt = p;
 });
 const endDrag = () => { drag = -1; };
@@ -263,7 +319,7 @@ function drawCalib() {
     octx.strokeStyle = '#000'; octx.lineWidth = 3;
     octx.strokeText(CAL_LABELS[i], c[0], c[1] - 16); octx.fillText(CAL_LABELS[i], c[0], c[1] - 16);
   });
-  if (drag >= 0) { // magnifier, in the corner away from the dot
+  if (drag >= 0 && drag < 4) { // magnifier, in the corner away from the dot
     const [x, y] = cal[drag], S = Math.round(ov.width * 0.3), z = 5;
     const lx = x < ov.width / 2 ? ov.width - S - 6 : 6, ly = 6;
     octx.imageSmoothingEnabled = false;
@@ -460,7 +516,7 @@ $('#padToggle').onclick = () => { $('#pad').hidden = !$('#pad').hidden; };
 $('#camToggle').onclick = () => { $('#camPanel').hidden = !$('#camPanel').hidden; };
 $('#soundToggle').onclick = () => { ui.sound = !ui.sound; saveUi(); if (!ui.sound) window.speechSynthesis?.cancel(); render(); };
 $('#simPull').onclick = () => src?.sim?.pull();
-$('#recal').onclick = () => { $('#calibView').append(view); view.style.maxWidth = ''; show('calib'); };
+$('#recal').onclick = () => { src.autoFocus?.(); $('#calibView').append(view); view.style.maxWidth = ''; show('calib'); };
 $('#quit').onclick = () => { stopSource(); renderHome(); show('home'); };
 $('#newGame').onclick = () => { stopSource(); store.set('ses', null); renderHome(); show('home'); };
 $('#rematch').onclick = () => { const mode = ses.mode; ui.game = ses.game; newSession(); ses.mode = mode; render(); save(); if (mode !== 'manual') status('New game — throw when ready'); };

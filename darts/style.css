@@ -103,3 +103,6 @@ table.cr { width:100%; border-collapse:collapse; text-align:center; font-weight:
 @keyframes fade { 0%,80% { opacity:1; } 100% { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { #fx div { animation-duration:1.2s; animation-name:fade; } }
 [hidden] { display:none !important; }
+.zoomrow { display:flex; align-items:center; gap:10px; margin-top:10px; font-weight:700; }
+.zoomrow input { flex:1; accent-color:var(--cyan); height:32px; }
+.zoomrow b { min-width:44px; text-align:right; color:var(--cyan); }

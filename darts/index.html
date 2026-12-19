@@ -41,8 +41,10 @@
   <section id="calib" class="screen" hidden>
     <header class="bar"><button class="back" data-go="setup">‹</button><h2>Line up the board</h2></header>
     <div id="calibView"></div>
+    <label class="zoomrow">Zoom <input type="range" id="zoom" min="1" max="4" step="0.1" value="1"> <b id="zoomVal">1.0×</b></label>
+    <p class="fine" id="focusNote"></p>
     <ol class="steps">
-      <li>Fix the phone so it can't move, 50–80 cm from the board, off to one side or below, at roughly 30–45°. The whole board must be in view.</li>
+      <li>Fix the phone so it can't move, off to one side or below the board, at roughly 30–45°. <b>Zoom in until the board nearly fills the picture</b>, leaving a little room around it. When zoomed, drag the picture (away from the dots) to centre the board.</li>
       <li>Drag the four dots to the <b>outer corners of the double ring</b> on the wires between <b>20|1</b>, <b>6|10</b>, <b>3|19</b> and <b>11|14</b>.</li>
       <li>Tap <b>Auto-align</b> to snap the outline onto the board. The green outline should sit on the board's wires. Clear the board, then start.</li>
     </ol>
