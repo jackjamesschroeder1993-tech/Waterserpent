@@ -1,0 +1,50 @@
+<!DOCTYPE html><meta charset="utf-8"><title>accuracy</title><canvas id="c"></canvas>
+<script type="module">
+import { SimCamera } from '../js/sim.js';
+import { Detector, solveH, refineCalibration } from '../js/vision.js';
+import { hitAt, wireDist, segmentCentre, CAL_POINTS } from '../js/board.js';
+// Seeded RNG so runs are repeatable.
+function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+
+window.run = function (cam, turns, seed, opt = {}) {
+  const rnd = rng(seed), sim = new SimCamera(960, 540, cam, rnd), det = new Detector(960, 540);
+  const jit = opt.jitter || 0;
+  const pts = sim.calibPoints().map(p => [p[0] + (rnd() - 0.5) * 2 * jit, p[1] + (rnd() - 0.5) * 2 * jit]);
+  let use = pts;
+  if (opt.refine) { const r = refineCalibration(sim.pixels(), 960, 540, pts, CAL_POINTS); if (r) use = r; else window.refineFail = (window.refineFail || 0) + 1; }
+  const truth = sim.calibPoints();
+  const calErr = Math.max(...use.map((p, i) => Math.hypot(p[0] - truth[i][0], p[1] - truth[i][1])));
+  det.setH(solveH(CAL_POINTS, use));
+  let t = 0;
+  const feed = n => { let ev = null; for (let i = 0; i < n && !ev; i++) { sim.render(); t += 90; ev = det.process(sim.pixels(), t); } return ev; };
+  const res = { darts: 0, right: 0, missed: 0, wrong: [], errs: [], near: 0, nearRight: 0, takeouts: 0, turns, calErr };
+  feed(3);
+  for (let k = 0; k < turns; k++) {
+    for (let d = 0; d < 3; d++) {
+      let x, y;
+      const mode = rnd();
+      if (mode < 0.35) { [x, y] = segmentCentre([20, 19, 18, 20, 20][Math.floor(rnd() * 5)], 3); x += (rnd() - 0.5) * 30; y += (rnd() - 0.5) * 30; }
+      else { const r = 178 * Math.sqrt(rnd()), a = rnd() * 6.283; x = r * Math.cos(a); y = r * Math.sin(a); }
+      const truth = hitAt(x, y), close = wireDist(x, y) < 2;
+      sim.throwAt(x, y);
+      const ev = feed(14);
+      res.darts++; if (close) res.near++;
+      if (!ev || ev.type !== 'dart') { res.missed++; res.wrong.push([truth.label, ev ? ev.type : 'none']); continue; }
+      const got = hitAt(ev.x, ev.y);
+      res.errs.push(Math.hypot(ev.x - x, ev.y - y));
+      if (got.label === truth.label) { res.right++; if (close) res.nearRight++; }
+      else res.wrong.push([truth.label, got.label, +wireDist(x, y).toFixed(1), +Math.hypot(ev.x - x, ev.y - y).toFixed(1)]);
+    }
+    sim.pull();
+    let ev = null;
+    for (let i = 0; i < 4 && !(ev && ev.type === 'takeout'); i++) ev = feed(8);
+    if (ev && ev.type === 'takeout') res.takeouts++; else { sim.clear(); det.reset(); feed(3); }
+  }
+  res.errs.sort((a, b) => a - b);
+  res.median = res.errs[res.errs.length >> 1]; res.p95 = res.errs[Math.floor(res.errs.length * 0.95)];
+  delete res.errs; res.wrong = res.wrong.slice(0, 12);
+  const c = document.getElementById('c'); c.width = 960; c.height = 540; c.getContext('2d').drawImage(sim.canvas, 0, 0);
+  return res;
+};
+window.ready = true;
+</script>

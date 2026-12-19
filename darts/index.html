@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neon Oche — camera darts scorer</title>
+<meta name="claude:search" content="Neon Oche is an arcade-style darts scoring app. Pick a game such as 501, Cricket, Around the Clock, Shanghai, Killer, Pub Crawl or the Loser Drinks drinking game, add players, and score darts with the phone camera, a simulated demo board or a keypad. Dark neon scoreboard with a voice caller.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app">
+  <section id="home" class="screen">
+    <h1 class="logo">NEON <span>OCHE</span></h1>
+    <p class="tag">Point your phone at the board. It keeps score.</p>
+    <button id="resume" class="btn wide ghost" hidden>▶ Resume last game</button>
+    <div id="games" class="grid"></div>
+    <p class="fine">Drinking games are for adults. Sips can be water. Never drink and drive.</p>
+  </section>
+
+  <section id="setup" class="screen" hidden>
+    <header class="bar"><button class="back" data-go="home">‹</button><h2 id="setupTitle"></h2></header>
+    <p id="setupBlurb" class="blurb"></p>
+    <div id="opts"></div>
+    <h3>Players</h3>
+    <div id="players"></div>
+    <button id="addPlayer" class="btn ghost">+ Add player</button>
+    <h3>Scoring</h3>
+    <div class="seg" id="mode">
+      <button data-v="camera">📷 Camera</button><button data-v="demo">🎯 Demo board</button><button data-v="manual">⌨️ Keypad</button>
+    </div>
+    <p id="modeNote" class="fine"></p>
+    <label class="tog" id="drinkRow"><input type="checkbox" id="drink"><span>🍺 Pub rules: drinking forfeits</span></label>
+    <label class="tog"><input type="checkbox" id="voice"><span>🔊 Voice caller</span></label>
+    <button id="start" class="btn wide go">START</button>
+  </section>
+
+  <section id="calib" class="screen" hidden>
+    <header class="bar"><button class="back" data-go="setup">‹</button><h2>Line up the board</h2></header>
+    <div id="calibView"></div>
+    <ol class="steps">
+      <li>Fix the phone so it can't move, 50–80 cm from the board, off to one side or below, at roughly 30–45°. The whole board must be in view.</li>
+      <li>Drag the four dots to the <b>outer corners of the double ring</b> on the wires between <b>20|1</b>, <b>6|10</b>, <b>3|19</b> and <b>11|14</b>.</li>
+      <li>Tap <b>Auto-align</b> to snap the outline onto the board. The green outline should sit on the board's wires. Clear the board, then start.</li>
+    </ol>
+    <div class="row"><button id="calReset" class="btn ghost">Reset dots</button><button id="calAuto" class="btn">✨ Auto-align</button></div>
+    <button id="calDone" class="btn wide go">Board is empty — start</button>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <header class="bar"><button class="back" id="quit">‹</button><h2 id="gameTitle"></h2><button id="camToggle" class="icon">📷</button><button id="soundToggle" class="icon">🔊</button></header>
+    <div id="camPanel" hidden>
+      <div id="gameView"></div>
+      <div class="row tight"><span id="camStatus" class="status"></span><button id="simPull" class="btn small" hidden>Pull darts</button><button id="recal" class="btn small ghost" hidden>Re-align</button></div>
+    </div>
+    <div id="hint"></div>
+    <div id="board"></div>
+    <div id="turn">
+      <div id="chips"></div>
+      <div id="turnTotal"></div>
+    </div>
+    <div id="drinks"></div>
+    <div class="row">
+      <button id="undo" class="btn ghost">↶ Undo</button>
+      <button id="padToggle" class="btn ghost">⌨️ Fix / add</button>
+      <button id="next" class="btn go">Next player ›</button>
+    </div>
+    <div id="pad" hidden>
+      <div class="seg" id="mult"><button data-m="1" class="on">Single</button><button data-m="2">Double</button><button data-m="3">Treble</button></div>
+      <div id="nums"></div>
+      <p class="fine" id="padNote"></p>
+    </div>
+    <div id="over" hidden>
+      <div id="overText"></div>
+      <div class="row"><button id="rematch" class="btn go">Rematch</button><button id="newGame" class="btn ghost">New game</button></div>
+    </div>
+  </section>
+</main>
+<div id="fx"></div>
+<div id="toasts"></div>
+<video id="video" playsinline muted hidden></video>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
